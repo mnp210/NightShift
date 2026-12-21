@@ -1,0 +1,38 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build outputs
+dist/
+build/
+*.tsbuildinfo
+
+# Environment & secrets
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+
+# Runtime artifacts, logs, and local state
+workspace/
+.omega/
+.freebuff/
+*.log
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.tmp
+runs/**/*.tmp
+reports/**/*.tmp
+# Omega encrypted internal checkpoint log (derived; state snapshots and JSONL logs are kept)
+runs/checkpoints/omega-workflow-runs.json*
+# Temporary local workspaces
+runs/workspace/
+
+# OS & editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+coverage/

@@ -1,0 +1,41 @@
+{
+  "name": "codejanitor",
+  "version": "0.1.0",
+  "description": "Autonomous overnight code maintenance crew built with Tirion, orchestrated with Omega, and verified with SonarQube Cloud.",
+  "type": "module",
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "start": "node dist/index.js",
+    "dev": "tsx src/index.ts",
+    "check": "tsx src/index.ts check",
+    "run:once": "tsx src/index.ts run",
+    "run:overnight": "tsx src/index.ts overnight",
+    "test": "tsx --test tests/*.test.ts",
+    "test:live-sonar": "CODEJANITOR_LIVE_SONAR_TEST=1 tsx --test tests/sonar.test.ts"
+  },
+  "keywords": [
+    "codejanitor",
+    "omega",
+    "tirion",
+    "sonarqube",
+    "mcp",
+    "autonomous-maintenance"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "@future-agi/omega-core": "^1.0.2",
+    "@future-agi/omega-memory": "^1.0.2",
+    "@future-agi/omega-sdk": "^1.0.2",
+    "dotenv": "^17.4.2"
+  },
+  "devDependencies": {
+    "@types/node": "^25.6.0",
+    "tsx": "^4.21.0",
+    "typescript": "^6.0.3"
+  },
+  "engines": {
+    "node": ">=22.18.0"
+  }
+}

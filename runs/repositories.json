@@ -1,0 +1,14 @@
+[
+  {
+    "id": "gh-demo-smoke",
+    "owner": "demo",
+    "name": "smoke",
+    "fullName": "demo/smoke",
+    "defaultBranch": "main",
+    "htmlUrl": "https://github.com/demo/smoke",
+    "connectedAt": "2026-12-21T13:43:58.934Z",
+    "sonarQube": null,
+    "openIssuesCount": 0,
+    "sonarFindingsCount": 0
+  }
+]

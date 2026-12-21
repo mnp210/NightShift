@@ -1,0 +1,44 @@
+{
+  "id": "wf-20261221134358-s6ew4z",
+  "runId": "wf-20261221134358-s6ew4z",
+  "repositoryFullName": "demo/smoke",
+  "generatedAt": "2026-12-21T13:43:59.555Z",
+  "startedAt": "2026-12-21T13:43:58.936Z",
+  "finishedAt": "2026-12-21T13:43:59.555Z",
+  "durationMs": 619,
+  "repositoriesInspected": [
+    "demo/smoke"
+  ],
+  "issuesDiscoveredCount": 0,
+  "issuesAccepted": 0,
+  "issuesRejected": 0,
+  "changesAttempted": 0,
+  "tasksInvestigated": [],
+  "issuesFixedCount": 0,
+  "filesModified": [],
+  "testsExecuted": [],
+  "sonarQubeGateStatus": "NOT_CONFIGURED",
+  "pullRequestsCreated": [],
+  "failedTasks": [
+    {
+      "taskId": "run",
+      "title": "Failed at scout",
+      "reason": "GitHub discovery failed: GitHub integration is not configured. Set GITHUB_TOKEN in the server environment."
+    }
+  ],
+  "humanInterventionRequired": [],
+  "tirionAttempts": [],
+  "failedOperations": [
+    {
+      "stage": "scout",
+      "reason": "GitHub discovery failed: GitHub integration is not configured. Set GITHUB_TOKEN in the server environment."
+    }
+  ],
+  "recoveredOperations": [],
+  "recommendations": [
+    "Configure SONARQUBE_TOKEN and a SonarQube project key so quality gates can pass.",
+    "Review failed operations in this report and in the run log before the next cycle."
+  ],
+  "restarts": 0,
+  "logsPath": "D:\\NightShift\\runs\\wf-20261221134358-s6ew4z.jsonl"
+}

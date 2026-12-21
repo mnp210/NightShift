@@ -1,0 +1,51 @@
+{
+  "name": "reponight",
+  "version": "0.1.0",
+  "private": true,
+  "description": "RepoNight — Autonomous overnight GitHub repository maintenance platform powered by Future AGI Omega, Tirion CLI, and SonarQube Cloud.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -n api,web -c cyan,blue \"npm run dev:api\" \"npm run dev:web\"",
+    "dev:api": "tsx watch apps/api/src/index.ts",
+    "dev:web": "npm run dev --workspace=@reponight/web",
+    "build:libs": "npm run build --workspace=@reponight/shared && npm run build --workspace=@reponight/persistence && npm run build --workspace=@reponight/integrations && npm run build --workspace=@reponight/agents && npm run build --workspace=@reponight/orchestration",
+    "build": "npm run build:libs && npm run build --workspace=@reponight/api && npm run build --workspace=@reponight/web",
+    "pretest": "npm run build:libs",
+    "pretypecheck": "npm run build:libs",
+    "predoctor": "npm run build:libs",
+    "typecheck": "npm run typecheck --workspace=@reponight/shared && npm run typecheck --workspace=@reponight/persistence && npm run typecheck --workspace=@reponight/integrations && npm run typecheck --workspace=@reponight/agents && npm run typecheck --workspace=@reponight/orchestration && npm run typecheck --workspace=@reponight/api && npm run typecheck --workspace=@reponight/web && tsc -p tsconfig.json --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "doctor": "tsx scripts/check-environment.ts",
+    "run": "tsx scripts/night-shift-runner.ts",
+    "run:overnight": "tsx scripts/overnight-run.ts"
+  },
+  "dependencies": {
+    "@future-agi/omega-core": "^1.4.2",
+    "@future-agi/omega-memory": "^1.4.2",
+    "@future-agi/omega-sdk": "^1.4.2",
+    "dotenv": "^16.4.7",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.22.0",
+    "@types/node": "^22.13.10",
+    "concurrently": "^9.1.2",
+    "eslint": "^9.22.0",
+    "eslint-plugin-react-hooks": "^5.2.0",
+    "eslint-plugin-react-refresh": "^0.4.19",
+    "globals": "^17.0.0",
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.2",
+    "typescript-eslint": "^8.26.1",
+    "vitest": "^3.0.9"
+  }
+}

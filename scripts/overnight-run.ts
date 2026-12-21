@@ -1,0 +1,214 @@
+/**
+ * RepoNight overnight unattended loop.
+ *
+ * Usage:
+ *   tsx scripts/overnight-run.ts --repo owner/name --hours 6 [--interval-seconds 900]
+ *                                [--sonar-key key] [--max-fixes 1] [--daemon-id id]
+ *
+ * Each cycle:
+ *   1. Resumes any interrupted run (same run ID, completed steps skipped).
+ *   2. Otherwise starts a new bounded maintenance cycle for the allowlisted repository.
+ *   3. Waits `interval-seconds`, logging real wall-clock timestamps.
+ *
+ * Logs are appended to runs/overnight-<daemon-id>.jsonl with real timestamps.
+ * No timestamps are fabricated and no fake success events are emitted.
+ */
+import { appendFileSync, mkdirSync } from "node:fs";
+import path from "node:path";
+import { loadConfig } from "@reponight/shared";
+import { RepoNightStateStore } from "@reponight/persistence";
+import { DurableWorkflowEngine } from "@reponight/orchestration";
+import { GitHubService, SonarQubeService, isRepositoryInAllowlist } from "@reponight/integrations";
+
+function parseArgs(argv: string[]): Record<string, string | boolean> {
+  const flags: Record<string, string | boolean> = {};
+  for (let i = 0; i < argv.length; i++) {
+    const token = argv[i]!;
+    if (!token.startsWith("--")) continue;
+    const key = token.slice(2);
+    const next = argv[i + 1];
+    if (next && !next.startsWith("--")) {
+      flags[key] = next;
+      i++;
+    } else {
+      flags[key] = true;
+    }
+  }
+  return flags;
+}
+
+function numFlag(flags: Record<string, string | boolean>, key: string, fallback: number): number {
+  const raw = flags[key];
+  if (typeof raw !== "string") return fallback;
+  const parsed = Number(raw);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
+}
+
+async function main(): Promise<void> {
+  const flags = parseArgs(process.argv.slice(2));
+  const config = loadConfig();
+  const repoFullName = typeof flags.repo === "string" ? flags.repo : "";
+  if (repoFullName.split("/").length !== 2) {
+    console.error("Usage: tsx scripts/overnight-run.ts --repo owner/name --hours 6 [--interval-seconds 900]");
+    process.exitCode = 1;
+    return;
+  }
+  if (!isRepositoryInAllowlist(repoFullName, config.repoAllowlist)) {
+    console.error(`Refusing to run: '${repoFullName}' is not in REPONIGHT_REPO_ALLOWLIST.`);
+    process.exitCode = 1;
+    return;
+  }
+
+  const hours = numFlag(flags, "hours", 6);
+  const intervalSeconds = numFlag(flags, "interval-seconds", 900);
+  const maxFixes = numFlag(flags, "max-fixes", config.NIGHT_SHIFT_MAX_FIXES);
+  const daemonId =
+    typeof flags["daemon-id"] === "string"
+      ? flags["daemon-id"]
+      : `overnight-${new Date().toISOString().replace(/[^0-9]/g, "").slice(0, 14)}`;
+  const deadline = Date.now() + hours * 3600 * 1000;
+
+  mkdirSync(config.resolvedDataDir, { recursive: true });
+  const logPath = path.join(config.resolvedDataDir, `${daemonId}.jsonl`);
+  const log = (event: string, fields: Record<string, unknown> = {}) => {
+    const record = { time: new Date().toISOString(), runId: daemonId, agent: "orchestrator", event, ...fields };
+    appendFileSync(logPath, `${JSON.stringify(record)}\n`, "utf8");
+  };
+
+  const stateStore = new RepoNightStateStore(config.resolvedDataDir, config.resolvedReportsDir);
+  const github = new GitHubService({ token: config.GITHUB_TOKEN });
+  const sonarqube = new SonarQubeService({
+    token: config.SONARQUBE_TOKEN,
+    hostUrl: config.SONARQUBE_HOST_URL,
+    mcpUrl: config.SONARQUBE_MCP_URL,
+    organization: config.SONARQUBE_ORGANIZATION
+  });
+  const engine = new DurableWorkflowEngine(
+    config.resolvedDataDir,
+    path.join(config.resolvedDataDir, "checkpoints"),
+    {
+      stateStore,
+      github,
+      sonarqube,
+      workspaceRoot: config.resolvedWorkspaceDir,
+      repoAllowlist: config.repoAllowlist,
+      githubToken: config.GITHUB_TOKEN,
+      tirionCliPath: config.TIRION_CLI_PATH,
+      tirionTimeoutSeconds: config.TIRION_TIMEOUT_SECONDS,
+      tirionMaxAttempts: 2,
+      tirionInheritEnv: false,
+      reportsDir: config.resolvedReportsDir,
+      logsDir: config.resolvedDataDir,
+      secrets: [config.GITHUB_TOKEN, config.SONARQUBE_TOKEN].filter(Boolean)
+    }
+  );
+
+  let stopping = false;
+  process.once("SIGINT", () => {
+    stopping = true;
+    log("daemon_signal", { signal: "SIGINT" });
+  });
+  process.once("SIGTERM", () => {
+    stopping = true;
+    log("daemon_signal", { signal: "SIGTERM" });
+  });
+
+  log("daemon_started", {
+    repository: repoFullName,
+    hours,
+    intervalSeconds,
+    maxFixes,
+    allowlist: config.repoAllowlist,
+    tirionBinary: config.TIRION_CLI_PATH,
+    startedAt: new Date().toISOString()
+  });
+
+  let cycle = 0;
+  while (!stopping && Date.now() < deadline) {
+    cycle++;
+    log("cycle_started", { cycle });
+    try {
+      const interrupted = engine.findInterruptedRunIds();
+      let runId: string;
+      if (interrupted.length > 0) {
+        runId = interrupted[0]!;
+        log("cycle_recovering_interrupted_run", { cycle, runId, interrupted });
+        const resumed = await engine.resumeRun(runId);
+        log("cycle_resume_requested", { cycle, runId, status: resumed.status, resumed: resumed.resumed });
+      } else {
+        const existing = stateStore.getRepositoryByFullName(repoFullName);
+        const connection = existing ?? {
+          id: `gh-${repoFullName.replace("/", "-")}`,
+          owner: repoFullName.split("/")[0]!,
+          name: repoFullName.split("/")[1]!,
+          fullName: repoFullName,
+          defaultBranch: "main",
+          htmlUrl: `https://github.com/${repoFullName}`,
+          connectedAt: new Date().toISOString(),
+          sonarQube: null,
+          openIssuesCount: 0,
+          sonarFindingsCount: 0
+        };
+        const sonarKey = typeof flags["sonar-key"] === "string" ? flags["sonar-key"] : connection.sonarQube?.projectKey;
+        if (sonarKey && !connection.sonarQube) {
+          connection.sonarQube = {
+            projectKey: sonarKey,
+            organization: config.SONARQUBE_ORGANIZATION,
+            hostUrl: config.SONARQUBE_HOST_URL,
+            qualityGateStatus: "NONE"
+          };
+        }
+        if (!existing || sonarKey) {
+          stateStore.upsertRepository(connection);
+        }
+        const run = engine.createRun({
+          repositoryId: connection.id,
+          repositoryFullName: connection.fullName,
+          maxFixes
+        });
+        runId = run.id;
+        log("cycle_run_created", { cycle, runId, branch: run.branchName });
+        await engine.startRun(runId);
+      }
+
+      const finished = await engine.waitForRun(runId, 30 * 60 * 1000);
+      log("cycle_finished", {
+        cycle,
+        runId,
+        status: finished?.status ?? "unknown",
+        issuesDiscovered: finished?.issuesDiscovered ?? 0,
+        fixesProposed: finished?.fixesProposed ?? 0,
+        testsPassed: finished?.testsPassed ?? 0,
+        testsFailed: finished?.testsFailed ?? 0,
+        qualityGateStatus: finished?.qualityGateStatus ?? "NOT_CONFIGURED",
+        reportId: finished?.reportId ?? null,
+        errorMessage: finished?.errorMessage ?? null
+      });
+    } catch (error) {
+      log("cycle_error", {
+        cycle,
+        error: error instanceof Error ? error.message : String(error)
+      });
+    }
+
+    const remainingMs = deadline - Date.now();
+    if (stopping || remainingMs <= 0) break;
+    const waitMs = Math.min(intervalSeconds * 1000, remainingMs);
+    log("cycle_waiting", { cycle, waitMs, resumeAt: new Date(Date.now() + waitMs).toISOString() });
+    await new Promise((resolve) => setTimeout(resolve, waitMs));
+  }
+
+  log("daemon_finished", {
+    cycles: cycle,
+    stopping,
+    finishedAt: new Date().toISOString(),
+    logPath
+  });
+  engine.close();
+  await sonarqube.close().catch(() => undefined);
+}
+
+main().catch((error) => {
+  console.error(error instanceof Error ? error.message : String(error));
+  process.exitCode = 1;
+});

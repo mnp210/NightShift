@@ -1,0 +1,199 @@
+{
+  "id": "wf-20261221134358-s6ew4z",
+  "runId": "wf-20261221134358-s6ew4z",
+  "repositoryId": "gh-demo-smoke",
+  "repositoryFullName": "demo/smoke",
+  "branchName": "reponight/night-shift/wf-20261221134358-s6ew4z",
+  "status": "completed",
+  "config": {
+    "repositoryId": "gh-demo-smoke",
+    "taskTypes": [
+      "bug",
+      "code_smell"
+    ],
+    "maxFixes": 1,
+    "maxDurationMinutes": 60
+  },
+  "startedAt": "2026-12-21T13:43:58.936Z",
+  "issuesDiscovered": 0,
+  "fixesProposed": 0,
+  "testsPassed": 0,
+  "testsFailed": 0,
+  "pendingPullRequests": 0,
+  "qualityGateStatus": "NOT_CONFIGURED",
+  "activities": [
+    {
+      "id": "act-1797860638937-x8mku2",
+      "runId": "wf-20261221134358-s6ew4z",
+      "timestamp": "2026-12-21T13:43:58.937Z",
+      "agent": "orchestrator",
+      "status": "pending",
+      "message": "Night Shift run created and queued."
+    },
+    {
+      "id": "act-1797860639105-bv29qk",
+      "runId": "wf-20261221134358-s6ew4z",
+      "timestamp": "2026-12-21T13:43:59.105Z",
+      "agent": "orchestrator",
+      "status": "running",
+      "message": "Start step: validating repository and workspace."
+    },
+    {
+      "id": "act-1797860639421-3f6w74",
+      "runId": "wf-20261221134358-s6ew4z",
+      "timestamp": "2026-12-21T13:43:59.421Z",
+      "agent": "orchestrator",
+      "status": "succeeded",
+      "message": "Isolated branch 'reponight/night-shift/wf-20261221134358-s6ew4z' ready."
+    },
+    {
+      "id": "act-1797860639439-5ynd8l",
+      "runId": "wf-20261221134358-s6ew4z",
+      "timestamp": "2026-12-21T13:43:59.439Z",
+      "agent": "scout",
+      "status": "running",
+      "message": "Scouting GitHub issues and SonarQube findings (read-only)."
+    },
+    {
+      "id": "act-1797860639440-5uepdq",
+      "runId": "wf-20261221134358-s6ew4z",
+      "timestamp": "2026-12-21T13:43:59.440Z",
+      "agent": "scout",
+      "status": "succeeded",
+      "message": "Discovered 0 item(s) (0 GitHub, 0 SonarQube)."
+    },
+    {
+      "id": "act-1797860639458-duvlwe",
+      "runId": "wf-20261221134358-s6ew4z",
+      "timestamp": "2026-12-21T13:43:59.458Z",
+      "agent": "analyst",
+      "status": "running",
+      "message": "Classifying discovered issues by risk."
+    },
+    {
+      "id": "act-1797860639459-sklru9",
+      "runId": "wf-20261221134358-s6ew4z",
+      "timestamp": "2026-12-21T13:43:59.459Z",
+      "agent": "analyst",
+      "status": "succeeded",
+      "message": "Accepted 0, rejected 0. Active task: none."
+    },
+    {
+      "id": "act-1797860639515-j3s9e3",
+      "runId": "wf-20261221134358-s6ew4z",
+      "timestamp": "2026-12-21T13:43:59.515Z",
+      "agent": "quality",
+      "status": "running",
+      "message": "Checking SonarQube Cloud quality gate."
+    },
+    {
+      "id": "act-1797860639516-6szalb",
+      "runId": "wf-20261221134358-s6ew4z",
+      "timestamp": "2026-12-21T13:43:59.516Z",
+      "agent": "quality",
+      "status": "failed",
+      "message": "Quality gate: NOT_CONFIGURED."
+    },
+    {
+      "id": "act-1797860639534-r9k49j",
+      "runId": "wf-20261221134358-s6ew4z",
+      "timestamp": "2026-12-21T13:43:59.534Z",
+      "agent": "orchestrator",
+      "status": "skipped",
+      "message": "Publish blocked: no active task; coding did not complete cleanly; tests did not pass; quality gate is NOT_CONFIGURED; no changed files."
+    },
+    {
+      "id": "act-1797860639555-kjkkbv",
+      "runId": "wf-20261221134358-s6ew4z",
+      "timestamp": "2026-12-21T13:43:59.555Z",
+      "agent": "reporter",
+      "status": "running",
+      "message": "Writing the morning report."
+    },
+    {
+      "id": "act-1797860639558-rpr6rj",
+      "runId": "wf-20261221134358-s6ew4z",
+      "timestamp": "2026-12-21T13:43:59.558Z",
+      "agent": "reporter",
+      "status": "succeeded",
+      "message": "Morning report generated: wf-20261221134358-s6ew4z."
+    },
+    {
+      "id": "act-1797860639619-av0dkk",
+      "runId": "wf-20261221134358-s6ew4z",
+      "timestamp": "2026-12-21T13:43:59.619Z",
+      "agent": "orchestrator",
+      "status": "succeeded",
+      "message": "Night Shift run completed.",
+      "details": {
+        "status": "completed",
+        "reportId": "wf-20261221134358-s6ew4z"
+      }
+    }
+  ],
+  "completedSteps": [
+    "start",
+    "scout",
+    "analyze",
+    "coding",
+    "testing",
+    "quality",
+    "publish",
+    "report",
+    "output"
+  ],
+  "currentStep": "output",
+  "restarts": 0,
+  "resumedFromStep": null,
+  "cancellationRequested": false,
+  "maxRetries": 3,
+  "retryCount": 0,
+  "lastFailure": null,
+  "updatedAt": "2026-12-21T13:43:59.558Z",
+  "discoveredIssues": [],
+  "rawIssues": [],
+  "decisions": [],
+  "activeTaskId": null,
+  "selectedTasks": [],
+  "workspacePath": "C:\\Users\\lnami\\AppData\\Local\\Temp\\tmp.2TWPKEQ2fH",
+  "baseCommit": "0e853498a09b40d6e128f12eefc95cbd7a44fc6d",
+  "codingResult": null,
+  "testResult": null,
+  "qualityResult": {
+    "status": "NOT_CONFIGURED",
+    "passed": false,
+    "summary": "SonarQube project or token is not configured; quality gate could not be verified.",
+    "conditions": []
+  },
+  "prInfo": null,
+  "tirionAttempts": [],
+  "failedOperations": [
+    {
+      "stage": "scout",
+      "reason": "GitHub discovery failed: GitHub integration is not configured. Set GITHUB_TOKEN in the server environment."
+    }
+  ],
+  "recoveredOperations": [],
+  "humanInterventions": [],
+  "checkpoint": {
+    "workflowRunId": "wf-20261221134358-s6ew4z",
+    "phase": "finished",
+    "superstep": 9,
+    "completedNodeIds": [
+      "input",
+      "start",
+      "scout",
+      "analyze",
+      "coding",
+      "testing",
+      "quality",
+      "publish",
+      "report",
+      "output"
+    ],
+    "nextNodeIds": [],
+    "savedAt": "2026-12-21T13:43:59.589Z"
+  },
+  "reportId": "wf-20261221134358-s6ew4z",
+  "finishedAt": "2026-12-21T13:43:59.616Z"
+}
