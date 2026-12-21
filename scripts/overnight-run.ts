@@ -149,7 +149,10 @@ async function main(): Promise<void> {
           openIssuesCount: 0,
           sonarFindingsCount: 0
         };
-        const sonarKey = typeof flags["sonar-key"] === "string" ? flags["sonar-key"] : connection.sonarQube?.projectKey;
+        const sonarKey =
+          typeof flags["sonar-key"] === "string"
+            ? flags["sonar-key"]
+            : connection.sonarQube?.projectKey || config.SONARQUBE_PROJECT_KEY;
         if (sonarKey && !connection.sonarQube) {
           connection.sonarQube = {
             projectKey: sonarKey,

@@ -112,7 +112,7 @@ async function main(): Promise<void> {
     const sonarKey =
       typeof flags["sonar-key"] === "string"
         ? flags["sonar-key"]
-        : existing?.sonarQube?.projectKey ?? "";
+        : existing?.sonarQube?.projectKey || config.SONARQUBE_PROJECT_KEY;
     const sonarOrg =
       typeof flags["sonar-org"] === "string"
         ? flags["sonar-org"]

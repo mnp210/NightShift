@@ -24,6 +24,7 @@ const envSchema = z.object({
   SONARQUBE_HOST_URL: z.string().url().default("https://sonarcloud.io"),
   SONARQUBE_MCP_URL: z.string().url().default("https://api.sonarcloud.io/mcp"),
   SONARQUBE_ORGANIZATION: z.string().optional().default(""),
+  SONARQUBE_PROJECT_KEY: z.string().optional().default(""),
 
   REPONIGHT_REPO_ALLOWLIST: z.string().optional().default(""),
 
