@@ -50,6 +50,8 @@ export interface TirionWorkerOptions {
   spawnFn?: SpawnFunction;
   /** When false, secrets are not inherited by the worker process. Default: true (kept minimal). */
   inheritEnv?: boolean;
+  /** Explicit non-secret runtime variables (for example LLM provider keys). */
+  providerEnv?: Record<string, string>;
 }
 
 export function assertAllowlistedWorkspace(
@@ -217,6 +219,7 @@ export class TirionWorker {
   readonly maxAttempts: number;
   private readonly spawnFn: SpawnFunction;
   private readonly inheritEnv: boolean;
+  private readonly providerEnv: Record<string, string>;
 
   constructor(options: TirionWorkerOptions) {
     this.targetRepoPath = assertAllowlistedWorkspace(options.targetRepoPath, options.allowlist);
@@ -224,6 +227,9 @@ export class TirionWorker {
     this.timeoutSeconds = options.timeoutSeconds ?? 300;
     this.maxAttempts = Math.min(Math.max(options.maxAttempts ?? 2, 1), 2);
     this.inheritEnv = options.inheritEnv ?? true;
+    this.providerEnv = Object.fromEntries(
+      Object.entries(options.providerEnv ?? {}).filter(([, value]) => Boolean(value))
+    );
     this.spawnFn =
       options.spawnFn ??
       ((command, args, spawnOptions) => {
@@ -248,7 +254,20 @@ export class TirionWorker {
       let timedOut = false;
       let settled = false;
 
-      const spawnEnv = this.inheritEnv ? process.env : { PATH: process.env.PATH ?? "" };
+      const spawnEnv = this.inheritEnv
+        ? { ...process.env, ...this.providerEnv }
+        : {
+            PATH: process.env.PATH ?? "",
+            ...(process.env.SystemRoot ? { SystemRoot: process.env.SystemRoot } : {}),
+            ...(process.env.COMSPEC ? { COMSPEC: process.env.COMSPEC } : {}),
+            ...(process.env.USERPROFILE ? { USERPROFILE: process.env.USERPROFILE } : {}),
+            ...(process.env.HOME ? { HOME: process.env.HOME } : {}),
+            ...(process.env.APPDATA ? { APPDATA: process.env.APPDATA } : {}),
+            ...(process.env.LOCALAPPDATA ? { LOCALAPPDATA: process.env.LOCALAPPDATA } : {}),
+            ...(process.env.TEMP ? { TEMP: process.env.TEMP } : {}),
+            ...(process.env.TMP ? { TMP: process.env.TMP } : {}),
+            ...this.providerEnv
+          };
       const child = this.spawnFn(this.tirionBin, args, {
         cwd: this.targetRepoPath,
         shell: false,

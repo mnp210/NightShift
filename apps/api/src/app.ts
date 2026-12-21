@@ -121,6 +121,11 @@ export function createApp(options: CreateAppOptions = {}): Express {
       tirionTimeoutSeconds: config.TIRION_TIMEOUT_SECONDS,
       tirionMaxAttempts: 2,
       tirionInheritEnv: false,
+      tirionProviderEnv: {
+        ...(config.OPENAI_API_KEY ? { OPENAI_API_KEY: config.OPENAI_API_KEY } : {}),
+        ...(config.ANTHROPIC_API_KEY ? { ANTHROPIC_API_KEY: config.ANTHROPIC_API_KEY } : {}),
+        ...(config.GOOGLE_API_KEY ? { GOOGLE_API_KEY: config.GOOGLE_API_KEY } : {})
+      },
       reportsDir: config.resolvedReportsDir,
       logsDir: config.resolvedDataDir,
       secrets: knownSecrets

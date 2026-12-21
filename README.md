@@ -71,7 +71,7 @@ RepoNight (D:\NightShift)
 
 - Invoked headlessly by `TirionWorker` in `packages/integrations/src/tirion.ts`.
 - `TIRION_CLI_PATH` defaults to `tirion`; `TIRION_TIMEOUT_SECONDS` defaults to 300; `TIRION_ACCESS_LEVEL` is defined in config.
-- Environment inheritance is disabled in the API and overnight daemon (`inheritEnv: false`) so GitHub/SonarQube secrets are not passed to the coding worker.
+- Environment inheritance is disabled (`inheritEnv: false`): GitHub and SonarQube secrets are not passed to the coding worker. Only the LLM provider keys (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GOOGLE_API_KEY`) and required OS variables are passed explicitly.
 - If Tirion is missing or fails, the run records a truthful failure and publishes nothing.
 
 ### SonarQube Cloud usage
@@ -91,7 +91,7 @@ Prerequisites:
 - **Tirion CLI** on `PATH` or via `TIRION_CLI_PATH`
 - A GitHub token (`GITHUB_TOKEN`) with read access to repositories, issues, and pull request creation on the target repository
 - A SonarQube Cloud token (`SONARQUBE_TOKEN`), organization, and project key
-- An LLM provider key for Tirion/Omega if your provider requires one
+- An LLM provider key for Tirion (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, or `GOOGLE_API_KEY` in `.env`) or a credential stored with `tirion auth set`
 
 ```bash
 npm install
@@ -109,13 +109,14 @@ Key environment variables (see `.env.example`):
 | `GITHUB_TOKEN` | Server-side GitHub access (never sent to the frontend) |
 | `SONARQUBE_TOKEN` | SonarQube Cloud MCP token |
 | `SONARQUBE_ORGANIZATION` | SonarQube Cloud organization key |
+| `SONARQUBE_PROJECT_KEY` | SonarQube Cloud project key used by CLI runs |
 | `SONARQUBE_MCP_URL` | Default `https://api.sonarcloud.io/mcp` |
 | `REPONIGHT_REPO_ALLOWLIST` | Comma-separated `owner/repo` allowlist; enforced on connect and run |
 | `REPONIGHT_WORKSPACE_DIR` | Local workspace root for allowlisted clones (default `./workspace`) |
 | `TIRION_CLI_PATH` | Tirion binary path (default `tirion`) |
 | `TIRION_TIMEOUT_SECONDS` | Tirion timeout (default 300) |
 | `NIGHT_SHIFT_MAX_FIXES` | Bounded task selection limit |
-| `OPENAI_API_KEY` / `ANTHROPIC_API_KEY` / `GOOGLE_API_KEY` | Optional LLM provider keys |
+| `OPENAI_API_KEY` / `ANTHROPIC_API_KEY` / `GOOGLE_API_KEY` | LLM provider keys for Tirion (passed to the Tirion process only) |
 
 The target repository must have an automated test script (or another detected check) for a low-risk finding to be eligible for unattended editing.
 
@@ -265,14 +266,15 @@ Updated during development. Evidence links are not invented; blocked items stay 
 
 | Requirement | Status | Evidence / blocker |
 | --- | --- | --- |
-| Public GitHub repository started during hackathon | BLOCKED | Local git repository not yet published; requires approval and push to a public remote |
-| README documenting agents and execution | PASS (local) | This README |
+| Public GitHub repository started during hackathon | PASS | https://github.com/mnp210/NightShift (public, created 2026-12-21) |
+| README documenting agents and execution | PASS | This README at https://github.com/mnp210/NightShift |
+| Tirion CLI installed and detected | PASS | `tirion 0.5.0.983+a793bae22837` at `C:/Users/lnami/AppData/Local/Programs/tirion/tirion.exe`; provider key pending |
 | SonarQube Cloud project with passing quality gate on main | BLOCKED | No `SONARQUBE_TOKEN`; project not yet imported/analyzed |
 | Six hours of genuine unattended activity in `runs/` | BLOCKED | Requires credentials, Tirion, and a real 6-hour wall-clock run |
 | Demo video (<= 3 min) | BLOCKED | Requires live Tirion + SonarQube configuration and screen recording |
 | Agent responsibilities, handoffs, Tirion, Omega, SonarQube, crash recovery descriptions | PASS (local) | This README + code |
 | Honest feedback about Tirion and Omega | PENDING | Must be written after live use |
-| `npm run doctor` | PASS | Passes with current workspace config; reports Tirion/credentials missing |
+| `npm run doctor` | PASS | Passes; reports Tirion available and credentials still missing |
 | `npm test` | PASS | 63 tests pass, including forced-termination recovery test |
 | `npm run typecheck` | PASS | All workspaces pass |
 | `npm run lint` | PASS | ESLint passes |

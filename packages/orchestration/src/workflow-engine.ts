@@ -62,6 +62,7 @@ export interface DurableWorkflowEngineOptions {
   tirionTimeoutSeconds?: number;
   tirionMaxAttempts?: number;
   tirionInheritEnv?: boolean;
+  tirionProviderEnv?: Record<string, string>;
   reportsDir?: string;
   logsDir?: string;
   secrets?: string[];
@@ -215,6 +216,7 @@ export class DurableWorkflowEngine {
   private readonly tirionTimeoutSeconds: number;
   private readonly tirionMaxAttempts: number;
   private readonly tirionInheritEnv: boolean;
+  private readonly tirionProviderEnv: Record<string, string>;
   private readonly secrets: string[];
   private readonly github: GitHubIntegrationPort | null;
   private readonly sonarqube: SonarQubeIntegrationPort | null;
@@ -243,6 +245,7 @@ export class DurableWorkflowEngine {
     this.tirionTimeoutSeconds = options?.tirionTimeoutSeconds ?? 300;
     this.tirionMaxAttempts = options?.tirionMaxAttempts ?? 2;
     this.tirionInheritEnv = options?.tirionInheritEnv ?? true;
+    this.tirionProviderEnv = options?.tirionProviderEnv ?? {};
     this.secrets = options?.secrets ?? [];
     this.github = options?.github ?? null;
     this.sonarqube = options?.sonarqube ?? null;
@@ -752,7 +755,8 @@ export class DurableWorkflowEngine {
           allowlist: [workspacePath],
           timeoutSeconds: this.tirionTimeoutSeconds,
           maxAttempts: this.tirionMaxAttempts,
-          inheritEnv: this.tirionInheritEnv
+          inheritEnv: this.tirionInheritEnv,
+          providerEnv: this.tirionProviderEnv
         });
       },
       prClientFactory: (owner, repo) => {
