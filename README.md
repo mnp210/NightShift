@@ -279,3 +279,5 @@ Updated during development. Evidence links are not invented; blocked items stay 
 | `npm run typecheck` | PASS | All workspaces pass |
 | `npm run lint` | PASS | ESLint passes |
 | `npm run build` | PASS | All workspaces + Vite build pass |
+ 
+ 
