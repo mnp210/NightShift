@@ -1,6 +1,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import {
+  createOllamaChatProvider,
   createOmega,
   createWorkflowCheckpointer,
   type AgentWorkflowRunOutput,
@@ -8,6 +9,7 @@ import {
   type AgentWorkflowRunnerOptions
 } from "@future-agi/omega-core";
 import type { JsonValue } from "@future-agi/omega-core";
+import { isLocalOllamaUrl } from "@reponight/shared";
 import type {
   AgentActivityEvent,
   AgentRole,
@@ -63,6 +65,10 @@ export interface DurableWorkflowEngineOptions {
   tirionMaxAttempts?: number;
   tirionInheritEnv?: boolean;
   tirionProviderEnv?: Record<string, string>;
+  omegaModelProvider?: string;
+  omegaModelId?: string;
+  ollamaBaseUrl?: string;
+  sonarqubeFreeTier?: boolean;
   reportsDir?: string;
   logsDir?: string;
   secrets?: string[];
@@ -217,6 +223,10 @@ export class DurableWorkflowEngine {
   private readonly tirionMaxAttempts: number;
   private readonly tirionInheritEnv: boolean;
   private readonly tirionProviderEnv: Record<string, string>;
+  private readonly omegaModelProvider: string;
+  private readonly omegaModelId: string;
+  private readonly ollamaBaseUrl: string;
+  private readonly sonarqubeFreeTier: boolean;
   private readonly secrets: string[];
   private readonly github: GitHubIntegrationPort | null;
   private readonly sonarqube: SonarQubeIntegrationPort | null;
@@ -243,9 +253,13 @@ export class DurableWorkflowEngine {
     this.githubToken = options?.githubToken;
     this.tirionCliPath = options?.tirionCliPath ?? "tirion";
     this.tirionTimeoutSeconds = options?.tirionTimeoutSeconds ?? 300;
-    this.tirionMaxAttempts = options?.tirionMaxAttempts ?? 2;
+    this.tirionMaxAttempts = options?.tirionMaxAttempts ?? 1;
     this.tirionInheritEnv = options?.tirionInheritEnv ?? true;
     this.tirionProviderEnv = options?.tirionProviderEnv ?? {};
+    this.omegaModelProvider = options?.omegaModelProvider ?? "ollama";
+    this.omegaModelId = options?.omegaModelId ?? "qwen3.5:2b-q4_K_M";
+    this.ollamaBaseUrl = options?.ollamaBaseUrl ?? "http://127.0.0.1:11434";
+    this.sonarqubeFreeTier = options?.sonarqubeFreeTier ?? true;
     this.secrets = options?.secrets ?? [];
     this.github = options?.github ?? null;
     this.sonarqube = options?.sonarqube ?? null;
@@ -268,6 +282,10 @@ export class DurableWorkflowEngine {
     taskTypes?: MaintenanceTaskKind[];
     maxFixes?: number;
     maxDurationMinutes?: number;
+    daemonId?: string;
+    branchName?: string;
+    skipIssueIds?: string[];
+    priorChangedFiles?: string[];
   }): WorkflowRun {
     const now = new Date(this.now()).toISOString();
     const id = generateWorkflowRunId();
@@ -279,6 +297,17 @@ export class DurableWorkflowEngine {
       );
     }
 
+    if (input.branchName !== undefined) {
+      if (input.branchName === "main" || input.branchName === "master") {
+        throw new Error("Refusing to run on the default branch directly.");
+      }
+      if (!input.branchName.startsWith("reponight/")) {
+        throw new Error(
+          `Refusing to use non-isolated branch '${input.branchName}'; branch name must start with 'reponight/'.`
+        );
+      }
+    }
+
     const config: NightShiftConfig = {
       repositoryId: input.repositoryId,
       taskTypes: input.taskTypes && input.taskTypes.length > 0 ? input.taskTypes : ["bug", "code_smell"],
@@ -287,6 +316,14 @@ export class DurableWorkflowEngine {
     };
 
     const state = createInitialRunState(id, input.repositoryId, input.repositoryFullName, config, now);
+    if (input.daemonId) state.daemonId = input.daemonId;
+    if (input.branchName) state.branchName = input.branchName;
+    if (input.skipIssueIds && input.skipIssueIds.length > 0) {
+      state.skipIssueIds = [...new Set(input.skipIssueIds)];
+    }
+    if (input.priorChangedFiles && input.priorChangedFiles.length > 0) {
+      state.priorChangedFiles = [...new Set(input.priorChangedFiles)];
+    }
     this.saveRunState(state);
     emitActivity(state, "orchestrator", "pending", "Night Shift run created and queued.");
     this.saveRunState(state);
@@ -534,7 +571,20 @@ export class DurableWorkflowEngine {
         });
       });
 
-      const app = createOmega({});
+      const omegaProvider =
+        this.omegaModelProvider === "ollama" && isLocalOllamaUrl(this.ollamaBaseUrl)
+          ? createOllamaChatProvider({
+              model: this.omegaModelId,
+              baseUrl: this.ollamaBaseUrl
+            })
+          : null;
+      const app = createOmega(omegaProvider ? { providers: [omegaProvider] } : {});
+      if (omegaProvider) {
+        logger.log("orchestrator", "omega_local_provider_registered", {
+          provider: omegaProvider.id,
+          billing: omegaProvider.billing
+        });
+      }
       const runnerOptions: AgentWorkflowRunnerOptions = {
         durability: "sync",
         maxSupersteps: 64,
@@ -686,6 +736,7 @@ export class DurableWorkflowEngine {
         finishedAt: state.finishedAt ?? new Date(this.now()).toISOString(),
         branchName: state.branchName,
         decisions: state.decisions ?? [],
+        selectedTasks: state.selectedTasks ?? [],
         activeTask: state.activeTaskId
           ? state.decisions.find((d) => d.taskId === state.activeTaskId) ?? null
           : null,
@@ -780,7 +831,8 @@ export class DurableWorkflowEngine {
         emitActivity(state, agent, status, message, details);
       },
       now: () => new Date(this.now()),
-      signal
+      signal,
+      sonarqubeFreeTier: this.sonarqubeFreeTier
     };
 
     if (this.sonarqube && typeof this.sonarqube.fetchFindings === "function") {

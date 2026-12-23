@@ -12,17 +12,47 @@ import type {
 } from "./types.js";
 
 async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(url, {
-    headers: {
-      "Content-Type": "application/json"
-    },
-    ...init
-  });
-  const body = (await response.json()) as T & { error?: string };
-  if (!response.ok) {
-    throw new Error(body.error ?? `Request failed with status ${response.status}`);
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      headers: {
+        "Content-Type": "application/json"
+      },
+      ...init
+    });
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : "network error";
+    throw new Error(`Backend API unreachable (${detail}). Ensure the server is running on port 4000.`);
   }
-  return body;
+
+  const rawText = await response.text();
+  let parsed: (T & { error?: string }) | null = null;
+  if (rawText.trim().length > 0) {
+    try {
+      parsed = JSON.parse(rawText) as T & { error?: string };
+    } catch {
+      if (!response.ok) {
+        throw new Error(
+          `Backend API returned non-JSON error (HTTP ${response.status}). Check that the API server is running.`
+        );
+      }
+      throw new Error(`Backend API returned invalid JSON for ${url} (HTTP ${response.status}).`);
+    }
+  }
+
+  if (!response.ok) {
+    const fallback =
+      response.status === 502 || response.status === 503 || response.status === 504
+        ? `Backend API unavailable (HTTP ${response.status}). Start the server with npm run dev:api.`
+        : `Request failed with HTTP ${response.status}`;
+    throw new Error(parsed?.error ?? fallback);
+  }
+
+  if (parsed === null) {
+    throw new Error(`Backend API returned an empty response for ${url} (HTTP ${response.status}).`);
+  }
+
+  return parsed;
 }
 
 export function buildQueryString(params: Record<string, string | number | undefined>): string {

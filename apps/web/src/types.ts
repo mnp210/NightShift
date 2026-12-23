@@ -1,8 +1,27 @@
-export type NavSection = "dashboard" | "repositories" | "control-center" | "morning-report";
+export type NavSection =
+  | "dashboard"
+  | "repositories"
+  | "control-center"
+  | "morning-report"
+  | "settings";
 
-export type AgentRole = "scout" | "analyst" | "coding" | "testing" | "quality" | "reporter";
+export type AgentRole =
+  | "scout"
+  | "analyst"
+  | "coding"
+  | "testing"
+  | "quality"
+  | "reporter"
+  | "orchestrator";
 
-export type AgentStageStatus = "idle" | "pending" | "running" | "succeeded" | "failed" | "skipped";
+export type AgentStageStatus =
+  | "idle"
+  | "pending"
+  | "running"
+  | "succeeded"
+  | "failed"
+  | "skipped"
+  | "stopped";
 
 export type MaintenanceTaskKind =
   | "bug"
@@ -97,9 +116,14 @@ export interface MorningReport {
   durationMs?: number;
   repositoriesInspected?: string[];
   issuesDiscoveredCount?: number;
+  issuesSelectedCount?: number;
+  issuesDeferredCount?: number;
+  issuesSkippedByPolicyCount?: number;
   issuesAccepted?: number;
   issuesRejected?: number;
   changesAttempted?: number;
+  sonarQubeGateBranch?: string;
+  sonarQubeGateBranchScoped?: boolean;
   tirionAttempts?: Array<{
     attempt: number;
     ok: boolean;

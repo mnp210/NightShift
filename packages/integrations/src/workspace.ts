@@ -166,12 +166,16 @@ export async function prepareIsolatedBranch(options: {
   repoPath: string;
   branchName: string;
   baseBranch?: string;
+  /** When reusing an existing daemon branch, reject switching away from a different dirty branch. */
+  expectedBaseCommit?: string | null;
 }): Promise<{ branch: string; baseCommit: string; reused: boolean }> {
-  if (options.branchName === "main" || options.branchName === "master" || options.branchName.startsWith("reponight/") === false) {
-    // Allowed branch names must be explicit isolated reponight branches.
-    if (options.branchName === "main" || options.branchName === "master") {
-      throw new Error("Refusing to modify the default branch directly.");
-    }
+  if (options.branchName === "main" || options.branchName === "master") {
+    throw new Error("Refusing to modify the default branch directly.");
+  }
+  if (!options.branchName.startsWith("reponight/")) {
+    throw new Error(
+      `Refusing to use non-isolated branch '${options.branchName}'; branch name must start with 'reponight/'.`
+    );
   }
 
   const { clean, porcelain } = await isWorkspaceClean(options.repoPath);
@@ -184,11 +188,24 @@ export async function prepareIsolatedBranch(options: {
   );
 
   if (exists.exitCode === 0) {
-    const checkout = await runProcess("git", ["checkout", options.branchName], options.repoPath);
-    if (checkout.exitCode !== 0) {
-      throw new Error(`Failed to switch to branch '${options.branchName}': ${checkout.stderr}`);
+    if (currentBranch !== options.branchName) {
+      if (!clean) {
+        throw new Error(
+          `Refusing to switch from dirty branch '${currentBranch}' to '${options.branchName}' (${porcelain.split(/\r?\n/).length} entries).`
+        );
+      }
+      const checkout = await runProcess("git", ["checkout", options.branchName], options.repoPath);
+      if (checkout.exitCode !== 0) {
+        throw new Error(`Failed to switch to branch '${options.branchName}': ${checkout.stderr}`);
+      }
     }
-    return { branch: options.branchName, baseCommit: await getGitHeadCommit(options.repoPath), reused: true };
+    const headCommit = await getGitHeadCommit(options.repoPath);
+    if (options.expectedBaseCommit && headCommit !== options.expectedBaseCommit) {
+      throw new Error(
+        `Unexpected HEAD commit '${headCommit}' on reused branch '${options.branchName}'; expected '${options.expectedBaseCommit}'.`
+      );
+    }
+    return { branch: options.branchName, baseCommit: headCommit, reused: true };
   }
 
   if (!clean && currentBranch !== options.branchName) {
@@ -223,6 +240,10 @@ export async function getChangedFiles(repoPath: string, baseCommit?: string | nu
   const files = new Set<string>();
   const unstaged = await runProcess("git", ["diff", "--name-only"], repoPath);
   for (const line of unstaged.stdout.split(/\r?\n/)) {
+    if (line.trim()) files.add(line.trim());
+  }
+  const staged = await runProcess("git", ["diff", "--cached", "--name-only"], repoPath);
+  for (const line of staged.stdout.split(/\r?\n/)) {
     if (line.trim()) files.add(line.trim());
   }
   const untracked = await runProcess("git", ["ls-files", "--others", "--exclude-standard"], repoPath);
@@ -276,6 +297,7 @@ export interface LocalCheckSummary {
   changedFiles: string[];
   forbiddenFiles: string[];
   unexpectedFiles: string[];
+  invalidFiles: string[];
   commands: CheckCommandResult[];
   reasons: string[];
 }
@@ -283,20 +305,39 @@ export interface LocalCheckSummary {
 export async function runLocalVerificationChecks(options: {
   repoPath: string;
   expectedFiles: readonly string[];
+  /** Files modified and locally verified by earlier cycles on the same daemon branch. */
+  priorChangedFiles?: readonly string[];
   requiredChecks?: readonly string[];
   baseCommit?: string | null;
   forbiddenFileCheck: (filePath: string) => boolean;
   isCompanionFile: (changedFile: string, expectedFiles: readonly string[]) => boolean;
+  validateChangedFile?: (filePath: string) => { valid: boolean; reason?: string };
 }): Promise<LocalCheckSummary> {
   const reasons: string[] = [];
   const changedFiles = await getChangedFiles(options.repoPath, options.baseCommit);
   const diffClean = await runGitDiffCheck(options.repoPath);
+  const priorSet = new Set(options.priorChangedFiles ?? []);
 
-  const forbiddenFiles = changedFiles.filter((file) => options.forbiddenFileCheck(file));
+  const invalidFiles: string[] = [];
+  const invalidReasons: string[] = [];
+  for (const file of changedFiles) {
+    if (!options.validateChangedFile) continue;
+    const result = options.validateChangedFile(file);
+    if (!result.valid) {
+      invalidFiles.push(file);
+      invalidReasons.push(`Invalid changed file '${file}': ${result.reason ?? "path authorization failed"}`);
+    }
+  }
+
+  const forbiddenFiles = changedFiles.filter(
+    (file) => !invalidFiles.includes(file) && options.forbiddenFileCheck(file)
+  );
   const unexpectedFiles = changedFiles.filter(
     (file) =>
+      !invalidFiles.includes(file) &&
       !forbiddenFiles.includes(file) &&
       !options.expectedFiles.includes(file) &&
+      !priorSet.has(file) &&
       !options.isCompanionFile(file, options.expectedFiles)
   );
 
@@ -305,6 +346,9 @@ export async function runLocalVerificationChecks(options: {
   }
   if (!diffClean) {
     reasons.push("git diff --check reported whitespace or conflict marker issues.");
+  }
+  if (invalidFiles.length > 0) {
+    reasons.push(...invalidReasons);
   }
   if (forbiddenFiles.length > 0) {
     reasons.push(`Forbidden files touched: ${forbiddenFiles.join(", ")}`);
@@ -345,6 +389,7 @@ export async function runLocalVerificationChecks(options: {
   const passed =
     changedFiles.length > 0 &&
     diffClean &&
+    invalidFiles.length === 0 &&
     forbiddenFiles.length === 0 &&
     unexpectedFiles.length === 0 &&
     allCommandsPassed;
@@ -355,6 +400,7 @@ export async function runLocalVerificationChecks(options: {
     changedFiles,
     forbiddenFiles,
     unexpectedFiles,
+    invalidFiles,
     commands,
     reasons
   };

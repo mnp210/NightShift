@@ -24,6 +24,7 @@ import {
   isCompanionTestFile,
   isForbiddenFile,
   normalizeRepoPath,
+  validateAuthorizedRepoPath,
   type IssueDecision,
   type PolicyIssue
 } from "./policy.js";
@@ -101,7 +102,12 @@ export interface AnalystAgentOutput {
   decisions: IssueDecision[];
   selectedTasks: IssueDecision[];
   activeTask: IssueDecision | null;
+  selectedCount: number;
+  deferredCount: number;
+  policyRejectedCount: number;
+  /** @deprecated Use selectedCount; kept for compatibility with callers expecting analyst counts. */
   acceptedCount: number;
+  /** @deprecated Use policyRejectedCount + deferredCount; kept for compatibility. */
   rejectedCount: number;
 }
 
@@ -110,7 +116,11 @@ export function runAnalystAgent(input: {
   maxFixes: number;
   hasExistingTests: boolean;
   requiredChecks: string[];
+  repoPath?: string;
+  /** Issue IDs already handled or retry-exhausted in earlier cycles of the same daemon. */
+  skipIssueIds?: readonly string[];
 }): AnalystAgentOutput {
+  const skipSet = new Set(input.skipIssueIds ?? []);
   const ruleCounts = new Map<string, number>();
   for (const issue of input.issues) {
     if (issue.rule) {
@@ -122,12 +132,18 @@ export function runAnalystAgent(input: {
     evaluateIssuePolicy(issue, {
       hasExistingTests: input.hasExistingTests,
       requiredChecks: [...input.requiredChecks],
-      repeatedRuleCount: issue.rule ? (ruleCounts.get(issue.rule) ?? 1) : 1
+      repeatedRuleCount: issue.rule ? (ruleCounts.get(issue.rule) ?? 1) : 1,
+      ...(input.repoPath ? { repoPath: input.repoPath } : {})
     })
   );
 
   const eligible = decisions
-    .filter((decision) => decision.decision === "AUTO_FIX" && decision.risk === "low")
+    .filter(
+      (decision) =>
+        decision.decision === "AUTO_FIX" &&
+        decision.risk === "low" &&
+        !skipSet.has(decision.taskId)
+    )
     .sort((a, b) => b.priorityScore - a.priorityScore);
 
   const maxFixes = Math.max(1, input.maxFixes);
@@ -137,6 +153,15 @@ export function runAnalystAgent(input: {
   const selectedTasks = decisions.map((decision) => {
     if (decision.decision !== "AUTO_FIX") {
       return { ...decision, automated: false };
+    }
+    if (skipSet.has(decision.taskId)) {
+      return {
+        ...decision,
+        automated: false,
+        decision: "HUMAN_REVIEW" as const,
+        risk: "medium" as const,
+        reason: "Deferred: already attempted in an earlier daemon cycle (not repeated; awaiting branch-scoped SonarQube verification or human review)."
+      };
     }
     if (chosen.includes(decision)) {
       return { ...decision, automated: true };
@@ -150,10 +175,22 @@ export function runAnalystAgent(input: {
     };
   });
 
-  const acceptedCount = selectedTasks.filter((task) => task.automated).length;
-  const rejectedCount = selectedTasks.length - acceptedCount;
+  const selectedCount = selectedTasks.filter((task) => task.automated).length;
+  const deferredCount = selectedTasks.filter(
+    (task) => !task.automated && task.reason.startsWith("Deferred:")
+  ).length;
+  const policyRejectedCount = selectedTasks.length - selectedCount - deferredCount;
 
-  return { decisions, selectedTasks, activeTask, acceptedCount, rejectedCount };
+  return {
+    decisions,
+    selectedTasks,
+    activeTask,
+    selectedCount,
+    deferredCount,
+    policyRejectedCount,
+    acceptedCount: selectedCount,
+    rejectedCount: deferredCount + policyRejectedCount
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -254,17 +291,45 @@ export interface TestingAgentOutput {
 export async function runTestingAgent(input: {
   repoPath: string;
   expectedFiles: readonly string[];
+  priorChangedFiles?: readonly string[];
   requiredChecks: readonly string[];
   baseCommit: string | null;
 }): Promise<TestingAgentOutput> {
   try {
+    const normalizedExpectedFiles: string[] = [];
+    for (const expected of input.expectedFiles) {
+      const authorized = validateAuthorizedRepoPath({
+        repoRoot: input.repoPath,
+        filePath: expected
+      });
+      if (!authorized.valid) {
+        return {
+          passed: false,
+          summary: null,
+          testsExecuted: [],
+          error: `Repository path authorization failed for expected file '${expected}': ${authorized.reason ?? "invalid path"}.`
+        };
+      }
+      normalizedExpectedFiles.push(authorized.normalized);
+    }
+
     const summary = await runLocalVerificationChecks({
       repoPath: input.repoPath,
-      expectedFiles: input.expectedFiles,
+      expectedFiles: normalizedExpectedFiles,
+      ...(input.priorChangedFiles ? { priorChangedFiles: input.priorChangedFiles } : {}),
       requiredChecks: input.requiredChecks,
       baseCommit: input.baseCommit,
       forbiddenFileCheck: isForbiddenFile,
-      isCompanionFile: isCompanionTestFile
+      isCompanionFile: isCompanionTestFile,
+      validateChangedFile: (filePath) => {
+        const authorized = validateAuthorizedRepoPath({
+          repoRoot: input.repoPath,
+          filePath
+        });
+        return authorized.valid
+          ? { valid: true }
+          : { valid: false, reason: authorized.reason ?? "invalid path" };
+      }
     });
     const testsExecuted: TestExecutionSummary[] = summary.commands.map((command) => ({
       command: `${command.command} ${command.args.join(" ")}`,
@@ -293,36 +358,58 @@ export interface QualityAgentOutput {
   passed: boolean;
   summary: string;
   conditions: SonarQubeQualityGateCondition[];
+  evaluatedBranch?: string;
+  branchScoped?: boolean;
   error?: string;
 }
 
 export async function runQualityAgent(input: {
   projectKey?: string;
   getQualityGate?: (projectKey: string) => Promise<SonarQubeQualityGateResult>;
+  evaluatedBranch?: string;
+  branchScoped?: boolean;
 }): Promise<QualityAgentOutput> {
+  const branchScoped = input.branchScoped ?? true;
+  const scopeText = branchScoped
+    ? `Branch-scoped gate${input.evaluatedBranch ? ` for ${input.evaluatedBranch}` : ""}.`
+    : `Main-branch quality gate${input.evaluatedBranch ? ` (${input.evaluatedBranch})` : ""} on SonarQube Cloud Free; the working branch is checked by local tests and changed-file checks only.`;
+  const scopeFields = {
+    ...(input.evaluatedBranch ? { evaluatedBranch: input.evaluatedBranch } : {}),
+    branchScoped
+  };
+
   if (!input.projectKey || !input.getQualityGate) {
     return {
       status: "NOT_CONFIGURED",
       passed: false,
-      summary: "SonarQube project or token is not configured; quality gate could not be verified.",
-      conditions: []
+      summary: `SonarQube project or token is not configured; quality gate could not be verified. ${scopeText}`,
+      conditions: [],
+      ...scopeFields
     };
   }
   try {
     const result = await input.getQualityGate(input.projectKey);
+    // A main-branch baseline gate on SonarQube Cloud Free must NEVER be reported
+    // as proof that an unanalyzed feature branch passed SonarQube verification.
+    const branchVerified = branchScoped && result.status === "OK";
+    const summary = branchScoped
+      ? (result.rawSummary ? `${result.rawSummary} (${scopeText})` : scopeText)
+      : `Baseline ${result.status} only — branch-scoped verification unavailable. ${scopeText}`;
     return {
       status: result.status,
-      passed: result.status === "OK",
-      summary: result.rawSummary,
-      conditions: result.conditions
+      passed: branchVerified,
+      summary,
+      conditions: result.conditions,
+      ...scopeFields
     };
   } catch (error) {
     return {
       status: "NONE",
       passed: false,
-      summary: `Quality gate evaluation failed: ${error instanceof Error ? error.message : String(error)}`,
+      summary: `Quality gate evaluation failed: ${error instanceof Error ? error.message : String(error)} (${scopeText})`,
       conditions: [],
-      error: error instanceof Error ? error.message : String(error)
+      error: error instanceof Error ? error.message : String(error),
+      ...scopeFields
     };
   }
 }
@@ -338,6 +425,13 @@ export interface ReporterInput {
   finishedAt: string;
   branchName: string;
   decisions: IssueDecision[];
+  selectedTasks?: Array<{
+    id: string;
+    automated: boolean;
+    reason: string;
+    risk?: "low" | "medium" | "high";
+    decision?: "AUTO_FIX" | "HUMAN_REVIEW" | "SKIP";
+  }>;
   activeTask: IssueDecision | null;
   coding: CodingAgentOutput | null;
   testing: TestingAgentOutput | null;
@@ -365,32 +459,63 @@ export function buildMorningReport(input: ReporterInput): MorningReport {
   const qualityPassed = Boolean(input.quality?.passed);
   const fixed = Boolean(input.prInfo) && codingOk && testsPassed && qualityPassed;
 
+  const selectedById = new Map(
+    (input.selectedTasks ?? []).map((task) => [task.id, task])
+  );
+  let issuesSelectedCount = 0;
+  let issuesDeferredCount = 0;
+  let issuesSkippedByPolicyCount = 0;
+  let issuesRejectedAttemptCount = 0;
+
   const tasksInvestigated: TaskInvestigationSummary[] = input.decisions.map((decision) => {
+    const selection = selectedById.get(decision.taskId);
+    const isDeferredByAnalyst = Boolean(
+      selection && !selection.automated && selection.reason.startsWith("Deferred:")
+    );
+    const isSelected = selection ? selection.automated : decision.automated;
+
     let outcome: TaskInvestigationSummary["outcome"];
-    let reason = decision.reason;
+    let reason = selection?.reason ?? decision.reason;
     if (!decision.automated) {
+      issuesSkippedByPolicyCount++;
       outcome = decision.risk === "high" ? "skipped" : "needs_human";
-    } else if (decision.taskId !== input.activeTask?.taskId) {
+    } else if (isDeferredByAnalyst || !isSelected) {
+      issuesDeferredCount++;
       outcome = "skipped";
-      reason = "Deferred by maxFixes limit for this run.";
-    } else if (!codingOk) {
-      outcome = "failed";
-      reason = input.coding?.error ?? "Coding agent did not complete cleanly.";
-    } else if (!testsPassed) {
-      outcome = "failed";
-      reason =
-        input.testing?.error ??
-        input.testing?.summary?.reasons.join("; ") ??
-        "Testing agent rejected the change.";
-    } else if (!qualityPassed) {
-      outcome = "needs_human";
-      reason = input.quality?.summary ?? "SonarQube quality gate did not pass.";
-    } else if (!input.prInfo) {
-      outcome = "needs_human";
-      reason = "Publication was blocked; no pull request was created.";
+      reason = selection?.reason ?? "Deferred by maxFixes limit for this run.";
+    } else if (decision.taskId !== input.activeTask?.taskId) {
+      issuesDeferredCount++;
+      outcome = "skipped";
+      reason = "Deferred: only one active fix task runs per cycle.";
     } else {
-      outcome = "fixed";
-      reason = "Tirion change passed tests and SonarQube quality gate; draft PR opened for human review.";
+      issuesSelectedCount++;
+      if (!codingOk) {
+        issuesRejectedAttemptCount++;
+        outcome = "failed";
+        reason = input.coding?.error ?? "Coding agent did not complete cleanly.";
+      } else if (!testsPassed) {
+        issuesRejectedAttemptCount++;
+        outcome = "failed";
+        reason =
+          input.testing?.error ??
+          input.testing?.summary?.reasons.join("; ") ??
+          "Testing agent rejected the change.";
+      } else if (!qualityPassed) {
+        issuesRejectedAttemptCount++;
+        outcome = "needs_human";
+        reason =
+          input.quality?.branchScoped === false
+            ? `Local checks passed, but branch-scoped SonarQube verification is unavailable on SonarQube Cloud Free. ${input.quality.summary}`
+            : (input.quality?.summary ?? "SonarQube quality gate did not pass.");
+      } else if (!input.prInfo) {
+        issuesRejectedAttemptCount++;
+        outcome = "needs_human";
+        reason = "Publication was blocked; no pull request was created.";
+      } else {
+        outcome = "fixed";
+        reason =
+          "Tirion change passed diff validation, local tests, and branch-scoped SonarQube quality gate; draft PR opened for human review.";
+      }
     }
     return {
       id: decision.taskId,
@@ -461,14 +586,23 @@ export function buildMorningReport(input: ReporterInput): MorningReport {
     durationMs,
     repositoriesInspected: [input.repositoryFullName],
     issuesDiscoveredCount: input.decisions.length,
-    issuesAccepted: input.decisions.filter((d) => d.automated).length,
-    issuesRejected: input.decisions.filter((d) => !d.automated).length,
+    issuesSelectedCount,
+    issuesDeferredCount,
+    issuesSkippedByPolicyCount,
+    // Accepted ONLY counts verified fixes that passed coding, tests, quality gate, and PR preparation.
+    issuesAccepted: fixed ? 1 : 0,
+    // Rejected counts attempted fixes that failed verification/gating (separate from deferred and policy skips).
+    issuesRejected: issuesRejectedAttemptCount,
     changesAttempted: input.coding?.attempted ? 1 : 0,
     tasksInvestigated,
     issuesFixedCount: fixed ? 1 : 0,
     filesModified: changedFiles,
     testsExecuted: input.testing?.testsExecuted ?? [],
     sonarQubeGateStatus: input.quality?.status ?? "NOT_CONFIGURED",
+    ...(input.quality?.evaluatedBranch ? { sonarQubeGateBranch: input.quality.evaluatedBranch } : {}),
+    ...(input.quality?.branchScoped !== undefined
+      ? { sonarQubeGateBranchScoped: input.quality.branchScoped }
+      : {}),
     pullRequestsCreated,
     failedTasks: input.failedOperations.map((note) => ({
       taskId: input.activeTask?.taskId ?? "run",
@@ -504,12 +638,15 @@ export function renderMorningReportMarkdown(report: MorningReport): string {
     "## Summary",
     `- Repositories inspected: ${(report.repositoriesInspected ?? [report.repositoryFullName]).join(", ")}`,
     `- Issues discovered: ${report.issuesDiscoveredCount ?? report.tasksInvestigated.length}`,
-    `- Issues accepted: ${report.issuesAccepted ?? 0}`,
-    `- Issues rejected / deferred: ${report.issuesRejected ?? 0}`,
+    `- Issues selected (low-risk): ${report.issuesSelectedCount ?? 0}`,
+    `- Issues deferred (maxFixes / cap): ${report.issuesDeferredCount ?? 0}`,
+    `- Issues skipped by policy (high/medium risk): ${report.issuesSkippedByPolicyCount ?? 0}`,
     `- Changes attempted: ${report.changesAttempted ?? 0}`,
+    `- Issues accepted (verified fixes): ${report.issuesAccepted ?? 0}`,
+    `- Issues rejected (failed/blocked attempts): ${report.issuesRejected ?? 0}`,
     `- Issues fixed and verified: ${report.issuesFixedCount}`,
     `- Files modified: ${report.filesModified.join(", ") || "none"}`,
-    `- SonarQube quality gate: ${report.sonarQubeGateStatus}`,
+    `- SonarQube quality gate: ${report.sonarQubeGateStatus}${report.sonarQubeGateBranch ? ` (${report.sonarQubeGateBranchScoped === false ? `main-branch gate on ${report.sonarQubeGateBranch}; SonarQube Cloud Free does not analyze feature branches, and local tests/diff checks cover the working branch` : `branch ${report.sonarQubeGateBranch}`})` : ""}`,
     "",
     "## Tasks investigated",
     ...(report.tasksInvestigated.length === 0

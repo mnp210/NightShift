@@ -1,8 +1,8 @@
 # RepoNight
 
-**Autonomous overnight GitHub repository maintenance for the Sonar + Future AGI Night Shift Hackathon.**
+**Autonomous overnight GitHub repository maintenance platform powered by Future AGI Omega, Tirion CLI, local Ollama (`qwen3:4b-instruct`), and SonarQube Cloud.**
 
-RepoNight connects allowlisted GitHub repositories, runs a bounded six-agent maintenance workflow orchestrated by **Future AGI Omega**, uses **Tirion CLI (Sonar)** as the coding worker, verifies changes with repository tests and **SonarQube Cloud**, writes structured run logs in `runs/`, survives a forced process kill, and produces an honest morning report in `reports/` and the dashboard.
+RepoNight connects allowlisted GitHub repositories, runs a bounded six-agent maintenance workflow orchestrated by **Future AGI Omega**, invokes **Tirion CLI (Sonar)** as the coding worker against a local **Ollama** model (`qwen3:4b-instruct`, `temperature = 0`, `num_ctx = 16384`), verifies changes with repository tests and **SonarQube Cloud** (fail-closed when branch-scoped verification is unavailable), writes structured run logs in `runs/`, survives forced process termination, and produces honest morning reports in `reports/` and the **RepoNight 2.0** web dashboard.
 
 RepoNight **never auto-merges**, **never edits the default branch directly**, and **never runs untrusted commands from issue bodies**.
 
@@ -16,14 +16,20 @@ For each Night Shift run (one persistent `runId`):
 start -> scout -> analyze -> coding -> testing -> quality -> publish -> report -> output
 ```
 
-1. **Start / Orchestrator (Omega).** Validates that the repository is allowed by `REPONIGHT_REPO_ALLOWLIST`, resolves or clones the local workspace, and creates an isolated branch `reponight/night-shift/<runId>`.
-2. **Scout Agent.** Reads open GitHub issues (Octokit) and open SonarQube findings (read-only MCP tools). It never edits code or changes issue state.
-3. **Analyst Agent.** Applies deterministic TypeScript rules to classify each item as `low`, `medium`, or `high` risk and selects at most `maxFixes` low-risk tasks. High risk is always skipped. Medium risk is always deferred for human review. A family of rules blocks security, auth, crypto, secrets, CI, deployment, migrations, lockfiles, and generated paths.
-4. **Coding Agent.** Invokes Tirion CLI (`--cd`, `--prompt`, `--format result-json`, `--timeout`, `--prompt-permission-mode fail-on-ask`) on the isolated branch. Tirion must change only the approved file (plus optional companion test). The worker is allowlisted to the workspace and capped at 2 attempts.
-5. **Testing Agent.** Runs the repository's detected `test`, `typecheck`, `lint`, and `build` scripts, checks `git diff --check`, and enforces the changed-file allowlist. A failed check rejects the change.
-6. **Quality Agent.** Reads the SonarQube Cloud quality gate for the branch. It is **fail-closed**: only `OK` permits publication. `WARN`, `ERROR`, `NONE`, and `NOT_CONFIGURED` block the pull request.
-7. **Publisher.** Only when coding, tests, and the quality gate all pass does it commit, push the isolated branch, and open a **draft** pull request. It never merges.
-8. **Reporter Agent.** Writes the morning report as JSON and Markdown from verified facts, including failures and recovery events.
+1. **Start / Orchestrator (Omega).** Validates that the repository is allowed by `REPONIGHT_REPO_ALLOWLIST`, resolves or clones the local workspace, and creates or safely reuses an isolated `reponight/` branch (never `main` or `master`).
+2. **Scout Agent.** Reads open GitHub issues (Octokit) and open SonarQube findings (read-only MCP/REST). It never edits code or modifies issue state.
+3. **Analyst Agent.** Applies deterministic TypeScript rules with hard severity overrides:
+   - `CRITICAL` / `BLOCKER`: always `high` risk / `SKIP` (human approval required).
+   - `VULNERABILITY` / `SECURITY_HOTSPOT` / security rules (`tssecurity:*`, `githubactions:S7637`, etc.): always `high` risk / `SKIP`.
+   - Authentication, authorization, cryptographic, CI, migration, lockfile, and `codejanitor/` paths: always `high` risk / `SKIP`.
+   - `MAJOR`: at least `medium` risk / `HUMAN_REVIEW`.
+   - `MINOR` (and `INFO`): eligible for `low` / `AUTO_FIX` only with an authorized source file, no risk triggers, and available local tests.
+   - Daemon-tracked issues already attempted in earlier cycles (`skipIssueIds`) are skipped.
+4. **Coding Agent.** Invokes **Tirion CLI** headlessly (`--format result-json`, `--timeout`, `--prompt-permission-mode fail-on-ask`, `TIRION_OFFLINE=1`) on the isolated branch with verbatim unnumbered excerpts, `expected_sha256` for direct `apply_patch`, target-line drift resolution (`resolveDriftedTargetLine`), and denied tools (`shell`, `grep`, `glob`, graph/trace, delegate, explore).
+5. **Testing Agent.** Runs the repository's detected `test`, `typecheck`, `lint`, and `build` scripts, checks `git diff --check`, and enforces the changed-file allowlist.
+6. **Quality Agent.** Reads the SonarQube Cloud quality gate. **Fail-closed:** a `main`-branch baseline on SonarQube Cloud Free (`branchScoped: false`) never certifies an unanalyzed feature branch (`passed: false`).
+7. **Publisher.** Only when coding, local checks, and a branch-scoped quality gate all pass does it commit, push the isolated branch, and open a **draft** pull request. It never merges.
+8. **Reporter Agent.** Writes JSON and Markdown morning reports with strictly separated counts (`discovered`, `selected`, `deferred`, `policyRejected`, `attempted`, `accepted`, `rejected`, `fixed`).
 
 ### Explicit agent handoffs
 
@@ -33,251 +39,183 @@ Every handoff is written to `runs/<runId>.jsonl` as a `handoff` event:
 orchestrator -> scout -> analyst -> coding -> testing -> quality -> publisher -> reporter -> orchestrator
 ```
 
-Completed-step checkpoints are written after every step (`checkpoint_saved`) to `runs/<runId>.jsonl`, and the full state is atomically persisted to `runs/checkpoints/<runId>.state.json`.
+Completed-step checkpoints are saved after every step, and full state is atomically persisted (write-temp-then-rename) to `runs/checkpoints/<runId>.state.json`.
 
 ---
 
 ## Architecture
 
 ```text
-RepoNight (D:\NightShift)
+RepoNight
 ├── apps/
-│   ├── api/                    # Express API: repositories, integrations, runs, resume, reports
-│   └── web/                    # React + Vite + Tailwind dashboard (Dashboard, Repositories, Control Center, Morning Report)
+│   ├── api/                    # Express API: health, dashboard, repos, runs, resume, reports
+│   └── web/                    # RepoNight 2.0 React + Vite + Tailwind v4 Operations Console
 ├── packages/
-│   ├── shared/                 # Domain types, Zod config, safety policy, redaction
-│   ├── persistence/            # Atomic JSON stores, state repository, RunLogger (JSONL), Omega SqliteMemoryStore
-│   ├── integrations/           # GitHub (Octokit), SonarQube Cloud MCP, TirionWorker, git workspace, GitHubPrClient
-│   ├── agents/                 # Deterministic policy + Scout, Analyst, Coding, Testing, Quality, Reporter agents
-│   └── orchestration/          # Durable workflow engine, checkpoints, scheduler, Omega workflow definition
+│   ├── shared/                 # Domain types, Zod config, repo-path safety, secret redaction
+│   ├── persistence/            # Atomic JSON stores, state repository, RunLogger (JSONL), Omega memory
+│   ├── integrations/           # GitHub (Octokit), SonarQube Cloud REST/MCP, TirionWorker, Ollama probe, git workspace
+│   ├── agents/                 # Severity-hardened policy + 6 autonomous agent roles
+│   └── orchestration/          # Durable Omega workflow engine, checkpoints, daemon-state, scheduler
 ├── scripts/
 │   ├── check-environment.ts    # npm run doctor
 │   ├── night-shift-runner.ts   # npm run run -- --repo owner/name
 │   └── overnight-run.ts        # npm run run:overnight -- --repo owner/name --hours 6
-├── runs/                       # Structured run logs, checkpoint snapshots, run registry (committed as evidence)
-├── reports/                    # Morning reports (JSON + Markdown)
-├── codejanitor/                # Team-developed reference project (preserved, see attribution below)
-└── tests/                      # Vitest suite, including a real forced-termination recovery test
+├── docs/                       # Design, repair, verification, scheduler reports + 9 UI screenshots
+├── evaluation/                 # Phase 4 evaluation report
+├── reports/                    # Morning reports (JSON + Markdown) and sanitized evidence
+├── runs/                       # Structured run logs, checkpoints, daemon state
+├── codejanitor/                # Separate MIT-licensed reference subproject (see codejanitor/LICENSE)
+├── tests/                      # Vitest suite (16 test files, 111 tests)
+├── DESIGN.md                   # RepoNight 2.0 Console design system tokens
+├── LICENSE                     # Root MIT License (Copyright (c) 2026 M P and RepoNight contributors)
+└── start.bat                   # Windows launcher (checks Node/npm, starts Ollama if needed, runs dev servers)
 ```
-
-### Omega (Future AGI) usage
-
-- **Workflow orchestration:** `defineWorkflow`, `inputStep`, `toolStep`, `outputStep`, `createOmega`, `createWorkflowCheckpointer`, `FileWorkflowRunStore`.
-- **Crash-safe checkpoints:** `durability: "sync"` with write-through `workflow.checkpointed` events and atomic write-temp-then-rename persistence.
-- **Recovery:** `DurableWorkflowEngine.resumeRun` loads the full state snapshot, checks `completedSteps`, and skips every completed step. The Omega thread ID is `runId-r<restarts>` so a restarted process does not collide with the killed process's Omega record.
-- **Memory:** `SqliteMemoryStore` is available through `@reponight/persistence`.
-
-### Tirion usage
-
-- Invoked headlessly by `TirionWorker` in `packages/integrations/src/tirion.ts`.
-- `TIRION_CLI_PATH` defaults to `tirion`; `TIRION_TIMEOUT_SECONDS` defaults to 300; `TIRION_ACCESS_LEVEL` is defined in config.
-- Environment inheritance is disabled (`inheritEnv: false`): GitHub and SonarQube secrets are not passed to the coding worker. Only the LLM provider keys (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GOOGLE_API_KEY`) and required OS variables are passed explicitly.
-- If Tirion is missing or fails, the run records a truthful failure and publishes nothing.
-
-### SonarQube Cloud usage
-
-- `SonarQubeService` (`packages/integrations/src/sonarqube-service.ts`) uses the Omega `McpHttpClient` against the hosted SonarQube Cloud MCP endpoint with a strict read-only tool allowlist.
-- The Quality Agent reads the quality gate for the working branch; failed or unverified gates block publication.
-- Link a project key to a connected repository in the dashboard or with `--sonar-key` in the CLI.
 
 ---
 
-## Installation and configuration
+## Tirion CLI & Ollama local model configuration
 
-Prerequisites:
+Verified zero-cost local configuration (`$0.00` model spend, loopback-only):
 
-- Node.js `>= 22.18.0`
-- Git CLI
-- **Tirion CLI** on `PATH` or via `TIRION_CLI_PATH`
-- A GitHub token (`GITHUB_TOKEN`) with read access to repositories, issues, and pull request creation on the target repository
-- A SonarQube Cloud token (`SONARQUBE_TOKEN`), organization, and project key
-- An LLM provider key for Tirion (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, or `GOOGLE_API_KEY` in `.env`) or a credential stored with `tirion auth set`
+- **Tirion CLI:** `0.6.0.998+810b44006d6a`
+- **Provider / endpoint:** `ollama` at `http://127.0.0.1:11434` (loopback only; remote URLs refused)
+- **Model:** `qwen3:4b-instruct` (4.0B `Q4_K_M`, supports tool calling)
+- **Context window:** `num_ctx = 16384`
+- **Temperature:** `temperature = 0`
+- **Isolation:** `TIRION_OFFLINE=1`, `inheritEnv: false` (GitHub/SonarQube tokens are never passed to Tirion)
+
+Example Tirion user configuration (`user-settings.toml`):
+
+```toml
+schema_version = 1
+
+[update]
+channel = "release"
+
+[provider_profiles.ollama]
+authentication = { primary = { source = "none" } }
+base_url = "http://localhost:11434/api"
+num_ctx = 16384
+
+[model_profiles.local]
+provider_profile = "ollama"
+base_model = "qwen3:4b-instruct"
+temperature = 0
+
+[roles]
+build = "local"
+```
+
+Validate with:
 
 ```bash
-npm install
+tirion config validate --strict
+tirion config explain model_profiles.local.temperature
+```
+
+*(Note: on 4 GB VRAM GPUs, `qwen3:4b-instruct` at `num_ctx = 16384` uses partial CPU offload — ~2–3 min per edit.)*
+
+---
+
+## RepoNight 2.0 Frontend (`apps/web/`)
+
+Built with **React**, **Vite**, and **Tailwind CSS v4** following [DESIGN.md](./DESIGN.md):
+
+- Refined dark developer operations console (`#0B0E14` surface, `#10141D` chrome, `#151A25` elevated cards, `#232B3B` hairlines, `#22D3EE` cyan accent, `Inter` + `JetBrains Mono`, `tabular-nums`, zero violet/purple, zero `backdrop-blur`).
+- **5 views:**
+  1. **Operations Overview (`DashboardSection.tsx`)** — latest execution summary, 7-cell metrics strip, 6-role Agent Pipeline Activity, Execution Timeline, Repository Health, Recent Executions.
+  2. **Repositories (`RepositoriesSection.tsx`)** — GitHub + SonarQube connection cards, search/filter toolbar, split table + inspector, `SAFE FOR ISOLATED MAINTENANCE` banner.
+  3. **Night Shift Control Center (`ControlCenterSection.tsx`)** — run configuration, 5-rule guardrails checklist, live Start/Stop actions, honest `Resume: CLI daemon only (--daemon-id)` indicator, scrollable event log.
+  4. **Morning Reports (`MorningReportSection.tsx`)** — valid-report filter, 8-cell strictly separated metrics breakdown, honest SonarQube main-baseline vs branch-scoped banner, test results, pull requests, human intervention items.
+  5. **Settings (`SettingsSection.tsx`)** — read-only `ENV-MANAGED` runtime, toolchain probe, and safety policy view (zero secrets exposed).
+- **Offline resilience:** `apps/web/src/api.ts` reads `response.text()` before parsing JSON so empty proxy `502`/`503`/`504` responses display clear offline errors instead of `SyntaxError`.
+- **Screenshots:** 9 captures under `docs/screenshots/` (`1024x768`, `1366x768`, `1440x900`, `1600x900`).
+
+---
+
+## Installation and startup
+
+### Prerequisites
+- **Node.js** `>= 22.18.0`
+- **Git CLI**
+- **Ollama** on `http://127.0.0.1:11434` with `qwen3:4b-instruct` (`ollama pull qwen3:4b-instruct`)
+- **Tirion CLI** on `PATH` or configured via `TIRION_CLI_PATH`
+- **GitHub token** (`GITHUB_TOKEN`) and **SonarQube Cloud** org/project key (optional token if using `SONARQUBE_PUBLIC_READ_ONLY=true`)
+
+### Install, configure & start
+
+```bash
+npm ci
 cp .env.example .env
-# Fill secrets in .env locally. Never commit .env.
+# Populate local tokens and settings in .env. Never commit .env.
+
 npm run doctor
+npm run typecheck
+npm run lint
 npm run build
 npm test
+
+# Start API (:4000) and Web UI (:5173)
+npm run dev
 ```
 
-Key environment variables (see `.env.example`):
+On Windows, `start.bat` checks Node/npm, starts Ollama if needed, and runs `npm run dev`.
 
-| Variable | Purpose |
-| --- | --- |
-| `GITHUB_TOKEN` | Server-side GitHub access (never sent to the frontend) |
-| `SONARQUBE_TOKEN` | SonarQube Cloud MCP token |
-| `SONARQUBE_ORGANIZATION` | SonarQube Cloud organization key |
-| `SONARQUBE_PROJECT_KEY` | SonarQube Cloud project key used by CLI runs |
-| `SONARQUBE_MCP_URL` | Default `https://api.sonarcloud.io/mcp` |
-| `REPONIGHT_REPO_ALLOWLIST` | Comma-separated `owner/repo` allowlist; enforced on connect and run |
-| `REPONIGHT_WORKSPACE_DIR` | Local workspace root for allowlisted clones (default `./workspace`) |
-| `TIRION_CLI_PATH` | Tirion binary path (default `tirion`) |
-| `TIRION_TIMEOUT_SECONDS` | Tirion timeout (default 300) |
-| `NIGHT_SHIFT_MAX_FIXES` | Bounded task selection limit |
-| `OPENAI_API_KEY` / `ANTHROPIC_API_KEY` / `GOOGLE_API_KEY` | LLM provider keys for Tirion (passed to the Tirion process only) |
-
-The target repository must have an automated test script (or another detected check) for a low-risk finding to be eligible for unattended editing.
-
----
-
-## Running
+### CLI execution commands
 
 ```bash
-# Dev servers: API on :4000 and web on :5173
-npm run dev
-
-# Environment/preflight report
-npm run doctor
-
-# Single bounded Night Shift run
+# Single bounded run
 npm run run -- --repo owner/name --sonar-key your_sonar_key
 
-# Resume a specific interrupted run
+# Resume an interrupted run
 npm run run -- --resume --run-id wf-...
 
-# Resume the most recent interrupted run(s)
-npm run run -- --resume
-
-# Overnight unattended loop (real wall-clock timestamps, real cycles)
-npm run run:overnight -- --repo owner/name --hours 6 --interval-seconds 900 --sonar-key your_sonar_key
+# Overnight unattended scheduler (persistent daemon branch, bounded retries, interruptible shutdown)
+npm run run:overnight -- --repo owner/name --hours 6 --interval-seconds 900 --max-fixes 1 --max-issue-attempts 2 --sonar-key your_sonar_key --daemon-id overnight-6h
 ```
 
-API endpoints include:
+### Environment variables (no credentials included)
 
-- `GET /api/health` — toolchain and credential status (secrets redacted)
-- `GET /api/dashboard`, `GET /api/reports` — dashboard and morning report data
-- `GET/POST/DELETE /api/repositories` — connect/inspect/remove allowlisted repositories
-- `POST /api/night-shifts/start`, `POST /api/night-shifts/:id/stop`
-- `POST /api/night-shifts/:id/resume`, `POST /api/night-shifts/recover`
-- `GET /api/night-shifts/:id`, `GET /api/night-shifts/:id/checkpoints`
+See `.env.example` for defaults:
 
----
-
-## Crash recovery ("pull the plug")
-
-Each step atomically persists full workflow state (write temp file, then rename) to:
-
-```text
-runs/checkpoints/<runId>.state.json
-```
-
-The recovery test (`tests/workflow-recovery.test.ts`) does a real forced termination:
-
-1. Starts a real workflow in a child process with a temporary git workspace.
-2. Lets `start`, `scout`, and `analyze` complete and persist checkpoints.
-3. Blocks inside the coding step, then force-kills the process tree with `taskkill /F /T` on Windows (`SIGKILL` elsewhere).
-4. Starts a new process and calls `resumeRun` for the same `runId`.
-5. Verifies completed steps were **not** repeated (scout/GitHub discovery and quality gate call counts), remaining steps finished, the draft PR was created, logs stayed consistent, and the morning report recorded the recovery.
-
-Run it with:
-
-```bash
-npm test
-```
-
-Manual reproduction on Windows:
-
-```powershell
-# 1. Start a run (in one terminal)
-npm run run -- --repo owner/name
-
-# 2. Kill the run's process tree from another terminal
-taskkill /F /T /PID <pid>
-
-# 3. Restart and resume the same run
-npm run run -- --resume --run-id <run-id>
-```
-
-Completed steps are skipped. Any change that was mid-flight is re-attempted from its step boundary.
-
----
-
-## Six-hour unattended run
-
-`scripts/overnight-run.ts` runs real cycles for the requested duration:
-
-- Resumes an interrupted run first (same run ID, completed steps skipped).
-- Otherwise starts a new bounded maintenance cycle.
-- Writes `runs/overnight-<daemonId>.jsonl` with real timestamps, cycle results, failures, and recovery events.
-- Does not fabricate timestamps and does not sleep-loop fake success events. Each cycle performs real scouting/analysis/checks.
-
-To run the genuine six-hour cycle:
-
-```bash
-npm run run:overnight -- --repo owner/name --hours 6 --interval-seconds 900 --sonar-key your_sonar_key
-```
-
-The run log is committed in `runs/` as submission evidence.
-
----
-
-## Morning report
-
-Generated to `reports/<runId>.json` and `reports/<runId>.md`, and rendered in the dashboard's **Morning Report** section. It includes:
-
-- Run ID, start/finish timestamps, duration, restarts/recoveries, log path
-- Repositories inspected
-- Issues discovered, accepted, and rejected/deferred
-- Changes attempted, files modified
-- Tests executed with exit codes and durations
-- SonarQube quality gate status
-- Tirion attempts (outcome, session, exit code, timeout)
-- Pull requests prepared (draft, never merged)
-- Failed operations and recovered operations
-- Human intervention items
-- Final recommendations
-
-Failures are reported explicitly, not hidden.
-
----
-
-## Security and safety limitations
-
-- **No automatic merging.** Pull requests are drafts for human review.
-- **Isolated branches only.** Default branch edits are refused.
-- **Deterministic policy.** High-risk issues are never edited unattended. Medium-risk issues stay blocked unless a separately reviewed policy explicitly allows them.
-- **Repository allowlist.** `REPONIGHT_REPO_ALLOWLIST` is enforced when connecting a repository and again before a run/workspace operation.
-- **Fail-closed quality.** Unverified or failed SonarQube gates block publication.
-- **Secrets.** Server-side tokens are redacted from logs, API errors, and health responses; `.env` is gitignored; Tirion runs without inherited secrets.
-- **No issue-body command execution.** GitHub issue text is treated as untrusted data.
-- **Human boundary.** Any rejected or unverified change is left for a human.
-
-Known limitations:
-
-- Live end-to-end operation requires a real GitHub token, SonarQube Cloud token/project, and installed/configured Tirion CLI.
-- GitHub OAuth browser login is not implemented; server-side `GITHUB_TOKEN` is used.
-- SonarQube analysis is discovered via MCP and the quality gate is read; triggering a new remote SonarQube scan is the responsibility of the target repository's CI.
-- The scheduler is implemented and tested, but the hackathon submission focuses on the CLI/API bounded workflow.
-- A local workspace directory must not contain uncommitted human work; RepoNight refuses to start on a dirty default branch.
-
----
-
-## CodeJanitor reference project
-
-`codejanitor/` is preserved as a team-developed reference project from the same hackathon work. RepoNight reuses its proven patterns (Tirion headless arguments, deterministic risk policy, changed-file allowlist, atomic checkpoints) while keeping its own monorepo/API/dashboard architecture. See `codejanitor/README.md` for that project's documentation.
-
----
-
-## Submission readiness (honest status)
-
-Updated during development. Evidence links are not invented; blocked items stay marked BLOCKED until real evidence exists.
-
-| Requirement | Status | Evidence / blocker |
+| Variable | Default / Example | Purpose |
 | --- | --- | --- |
-| Public GitHub repository started during hackathon | PASS | https://github.com/mnp210/NightShift (public, created 2026-12-21) |
-| README documenting agents and execution | PASS | This README at https://github.com/mnp210/NightShift |
-| Tirion CLI installed and detected | PASS | `tirion 0.5.0.983+a793bae22837` at `C:/Users/lnami/AppData/Local/Programs/tirion/tirion.exe`; provider key pending |
-| SonarQube Cloud project with passing quality gate on main | BLOCKED | No `SONARQUBE_TOKEN`; project not yet imported/analyzed |
-| Six hours of genuine unattended activity in `runs/` | BLOCKED | Requires credentials, Tirion, and a real 6-hour wall-clock run |
-| Demo video (<= 3 min) | BLOCKED | Requires live Tirion + SonarQube configuration and screen recording |
-| Agent responsibilities, handoffs, Tirion, Omega, SonarQube, crash recovery descriptions | PASS (local) | This README + code |
-| Honest feedback about Tirion and Omega | PENDING | Must be written after live use |
-| `npm run doctor` | PASS | Passes; reports Tirion available and credentials still missing |
-| `npm test` | PASS | 63 tests pass, including forced-termination recovery test |
-| `npm run typecheck` | PASS | All workspaces pass |
-| `npm run lint` | PASS | ESLint passes |
-| `npm run build` | PASS | All workspaces + Vite build pass |
- 
- 
+| `PORT` / `NODE_ENV` | `4000` / `development` | Express API port and mode |
+| `REPONIGHT_DATA_DIR` / `REPONIGHT_REPORTS_DIR` | `./runs` / `./reports` | Logs, checkpoints, reports |
+| `REPONIGHT_CORS_ORIGIN` | `http://localhost:5173` | Allowed frontend origin |
+| `REPONIGHT_WORKSPACE_DIR` | `./workspace` | Isolated repository clone root |
+| `REPONIGHT_REPO_ALLOWLIST` | *(empty)* | Comma-separated `owner/repo` allowlist |
+| `GITHUB_TOKEN` | *(set locally)* | Server-side GitHub token (never sent to frontend/Tirion) |
+| `SONARQUBE_TOKEN` | *(set locally or empty)* | SonarQube Cloud token |
+| `SONARQUBE_HOST_URL` / `SONARQUBE_MCP_URL` | `https://sonarcloud.io` / `https://api.sonarcloud.io/mcp` | SonarQube endpoints |
+| `SONARQUBE_ORGANIZATION` / `SONARQUBE_PROJECT_KEY` | *(set locally)* | SonarQube org and project key |
+| `SONARQUBE_FREE_TIER` / `SONARQUBE_PUBLIC_READ_ONLY` | `true` / `false` | Free-tier fail-closed flag / anonymous public read-only mode |
+| `OMEGA_MODEL_PROVIDER` / `OMEGA_MODEL_ID` | `ollama` / `qwen3:4b-instruct` | Local zero-cost provider and model |
+| `OLLAMA_BASE_URL` | `http://127.0.0.1:11434` | Loopback-only Ollama endpoint |
+| `OPENAI_API_KEY` / `ANTHROPIC_API_KEY` / `GOOGLE_API_KEY` | *(optional)* | Optional hosted keys; leave empty for Ollama |
+| `TIRION_CLI_PATH` / `TIRION_HOME` | `tirion` / *(optional)* | Tirion binary path and config directory |
+| `TIRION_TIMEOUT_SECONDS` / `TIRION_MAX_ATTEMPTS` | `300` / `1` | Bounded per-invocation timeout and retries |
+| `NIGHT_SHIFT_MAX_FIXES` / `NIGHT_SHIFT_MAX_DURATION_MINUTES` | `5` / `60` | Safety caps per run |
+
+---
+
+## Verified status (honest)
+
+| Area | Status | Evidence |
+| --- | --- | --- |
+| Automated tests (`npm test`) | VERIFIED | 16/16 test files, 111/111 tests passed (incl. crash recovery, 3-cycle scheduler, policy severity overrides, Sonar remediation regressions) |
+| Typecheck, lint, production build | VERIFIED | All 7 workspaces + root `tsc`, `eslint .`, and Vite build pass |
+| 10-minute unattended run (`overnight-10m-20261223`) | VERIFIED | 2 full live cycles (`12m 05.93s`, exit `0`), 2 distinct Tirion patches preserved on one daemon branch, 8/8 local checks passed (`TEN_MINUTE_EXECUTION_REPORT.md`) |
+| RepoNight 2.0 frontend | VERIFIED | 5 views implemented to `DESIGN.md`; 9 PNG screenshots in `docs/screenshots/` |
+| Severity-based risk policy | VERIFIED | `CRITICAL`/`BLOCKER`/`VULNERABILITY`/auth/crypto always `high | SKIP`; `MAJOR` always >= `medium | HUMAN_REVIEW` (`SONARQUBE_REMEDIATION_PLAN.md`) |
+| 4 new-code SonarQube fixes | VERIFIED locally / BLOCKED remotely | Fixes applied and tested locally (`SONARQUBE_FIX_VERIFICATION_REPORT.md`); remote gate verification awaits merge to `main` |
+| SonarQube Cloud Free branch gating | BLOCKED | Free tier analyzes `main` only (`branchScoped: false`); feature branches fail closed |
+| Six-hour unattended execution | NOT TESTED | Not launched yet |
+
+---
+
+## License
+
+- Root repository: **MIT License** — see [LICENSE](./LICENSE) (`Copyright (c) 2026 M P and RepoNight contributors`).
+- `codejanitor/`: Separate hackathon reference subproject preserved under its own MIT License — see [codejanitor/LICENSE](./codejanitor/LICENSE) (`Copyright (c) 2026 CodeJanitor Contributors`).
+- Third-party dependencies remain under their own licenses.

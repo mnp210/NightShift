@@ -1,23 +1,35 @@
+export type BadgeTone = "neutral" | "blue" | "cyan" | "green" | "amber" | "red";
+
 interface StatusBadgeProps {
   label: string;
-  tone?: "neutral" | "blue" | "cyan" | "purple" | "green" | "amber" | "red";
+  tone?: BadgeTone;
+  dot?: boolean;
 }
 
-const TONE_CLASSES: Record<NonNullable<StatusBadgeProps["tone"]>, string> = {
-  neutral: "border-slate-700/80 bg-slate-900/80 text-slate-300",
-  blue: "border-blue-500/40 bg-blue-500/10 text-blue-300",
-  cyan: "border-cyan-500/40 bg-cyan-500/10 text-cyan-300",
-  purple: "border-violet-500/40 bg-violet-500/10 text-violet-300",
-  green: "border-emerald-500/40 bg-emerald-500/10 text-emerald-300",
-  amber: "border-amber-500/40 bg-amber-500/10 text-amber-300",
-  red: "border-rose-500/40 bg-rose-500/10 text-rose-300"
+const TONE_CLASSES: Record<BadgeTone, string> = {
+  neutral: "border-[#232B3B] bg-[#1B2230] text-[#94A3B8]",
+  blue: "border-[#60A5FA]/35 bg-[#132644] text-[#93C5FD]",
+  cyan: "border-[#22D3EE]/35 bg-[#0E3A47] text-[#67E8F9]",
+  green: "border-[#34D399]/35 bg-[#0B2E26] text-[#4EDEA3]",
+  amber: "border-[#FBBF24]/35 bg-[#2D210B] text-[#FCD34D]",
+  red: "border-[#F87171]/35 bg-[#331419] text-[#FCA5A5]"
 };
 
-export function StatusBadge({ label, tone = "neutral" }: StatusBadgeProps) {
+const DOT_CLASSES: Record<BadgeTone, string> = {
+  neutral: "bg-[#7C8B9E]",
+  blue: "bg-[#60A5FA]",
+  cyan: "bg-[#22D3EE]",
+  green: "bg-[#34D399]",
+  amber: "bg-[#FBBF24]",
+  red: "bg-[#F87171]"
+};
+
+export function StatusBadge({ label, tone = "neutral", dot = false }: StatusBadgeProps) {
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 font-mono text-xs font-medium ${TONE_CLASSES[tone]}`}
+      className={`inline-flex shrink-0 items-center gap-1.5 rounded-[4px] border px-2 py-0.5 font-mono text-[12px] font-medium leading-[14px] tracking-[0.02em] whitespace-nowrap ${TONE_CLASSES[tone]}`}
     >
+      {dot && <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${DOT_CLASSES[tone]}`} />}
       {label}
     </span>
   );

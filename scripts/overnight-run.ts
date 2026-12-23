@@ -4,20 +4,34 @@
  * Usage:
  *   tsx scripts/overnight-run.ts --repo owner/name --hours 6 [--interval-seconds 900]
  *                                [--sonar-key key] [--max-fixes 1] [--daemon-id id]
+ *                                [--max-cycles n] [--max-issue-attempts 2]
  *
- * Each cycle:
- *   1. Resumes any interrupted run (same run ID, completed steps skipped).
- *   2. Otherwise starts a new bounded maintenance cycle for the allowlisted repository.
- *   3. Waits `interval-seconds`, logging real wall-clock timestamps.
+ * Reliability guarantees:
+ *   1. Reuses one daemon-specific isolated branch (`reponight/daemon/<daemonId>`) across all cycles.
+ *      Never resets, cleans, stashes, discards, pushes, or merges changes automatically.
+ *   2. Persists daemon state (`<dataDir>/<daemonId>.daemon-state.json`) including base commit,
+ *      accumulated verified changed files, and per-issue attempts (bounded retries, no duplicate
+ *      attempts of already locally-verified issues).
+ *   3. Resumes any interrupted workflow run without repeating completed steps.
+ *   4. Uses interruptible cross-platform sleep woken immediately by SIGINT, SIGTERM, or SIGBREAK.
  *
- * Logs are appended to runs/overnight-<daemon-id>.jsonl with real timestamps.
+ * Logs are appended to `<dataDir>/<daemonId>.jsonl` with real ISO timestamps.
  * No timestamps are fabricated and no fake success events are emitted.
  */
-import { appendFileSync, mkdirSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { loadConfig } from "@reponight/shared";
+import { buildTirionProviderEnv, loadConfig } from "@reponight/shared";
 import { RepoNightStateStore } from "@reponight/persistence";
-import { DurableWorkflowEngine } from "@reponight/orchestration";
+import {
+  DurableWorkflowEngine,
+  createInitialDaemonState,
+  getDaemonSkipIssueIds,
+  interruptibleSleep,
+  loadDaemonState,
+  recordDaemonCycleResult,
+  saveDaemonState,
+  type WorkflowRunState
+} from "@reponight/orchestration";
 import { GitHubService, SonarQubeService, isRepositoryInAllowlist } from "@reponight/integrations";
 
 function parseArgs(argv: string[]): Record<string, string | boolean> {
@@ -44,6 +58,16 @@ function numFlag(flags: Record<string, string | boolean>, key: string, fallback:
   return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
 }
 
+function loadRunSnapshot(dataDir: string, runId: string): WorkflowRunState | null {
+  const snapPath = path.join(dataDir, "checkpoints", `${runId}.state.json`);
+  if (!existsSync(snapPath)) return null;
+  try {
+    return JSON.parse(readFileSync(snapPath, "utf8")) as WorkflowRunState;
+  } catch {
+    return null;
+  }
+}
+
 async function main(): Promise<void> {
   const flags = parseArgs(process.argv.slice(2));
   const config = loadConfig();
@@ -62,6 +86,8 @@ async function main(): Promise<void> {
   const hours = numFlag(flags, "hours", 6);
   const intervalSeconds = numFlag(flags, "interval-seconds", 900);
   const maxFixes = numFlag(flags, "max-fixes", config.NIGHT_SHIFT_MAX_FIXES);
+  const maxCycles = typeof flags["max-cycles"] === "string" ? numFlag(flags, "max-cycles", 1000) : Infinity;
+  const maxIssueAttempts = numFlag(flags, "max-issue-attempts", 2);
   const daemonId =
     typeof flags["daemon-id"] === "string"
       ? flags["daemon-id"]
@@ -75,13 +101,24 @@ async function main(): Promise<void> {
     appendFileSync(logPath, `${JSON.stringify(record)}\n`, "utf8");
   };
 
+  let daemonState =
+    loadDaemonState(config.resolvedDataDir, daemonId, repoFullName) ??
+    createInitialDaemonState({
+      daemonId,
+      repositoryFullName: repoFullName,
+      maxAttemptsPerIssue: maxIssueAttempts
+    });
+  saveDaemonState(config.resolvedDataDir, daemonState);
+
   const stateStore = new RepoNightStateStore(config.resolvedDataDir, config.resolvedReportsDir);
   const github = new GitHubService({ token: config.GITHUB_TOKEN });
   const sonarqube = new SonarQubeService({
     token: config.SONARQUBE_TOKEN,
     hostUrl: config.SONARQUBE_HOST_URL,
     mcpUrl: config.SONARQUBE_MCP_URL,
-    organization: config.SONARQUBE_ORGANIZATION
+    organization: config.SONARQUBE_ORGANIZATION,
+    projectKey: config.SONARQUBE_PROJECT_KEY,
+    publicReadOnly: config.SONARQUBE_PUBLIC_READ_ONLY
   });
   const engine = new DurableWorkflowEngine(
     config.resolvedDataDir,
@@ -95,13 +132,13 @@ async function main(): Promise<void> {
       githubToken: config.GITHUB_TOKEN,
       tirionCliPath: config.TIRION_CLI_PATH,
       tirionTimeoutSeconds: config.TIRION_TIMEOUT_SECONDS,
-      tirionMaxAttempts: 2,
+      tirionMaxAttempts: config.TIRION_MAX_ATTEMPTS,
       tirionInheritEnv: false,
-      tirionProviderEnv: {
-        ...(config.OPENAI_API_KEY ? { OPENAI_API_KEY: config.OPENAI_API_KEY } : {}),
-        ...(config.ANTHROPIC_API_KEY ? { ANTHROPIC_API_KEY: config.ANTHROPIC_API_KEY } : {}),
-        ...(config.GOOGLE_API_KEY ? { GOOGLE_API_KEY: config.GOOGLE_API_KEY } : {})
-      },
+      tirionProviderEnv: buildTirionProviderEnv(config),
+      omegaModelProvider: config.OMEGA_MODEL_PROVIDER,
+      omegaModelId: config.OMEGA_MODEL_ID,
+      ollamaBaseUrl: config.OLLAMA_BASE_URL,
+      sonarqubeFreeTier: config.SONARQUBE_FREE_TIER,
       reportsDir: config.resolvedReportsDir,
       logsDir: config.resolvedDataDir,
       secrets: [config.GITHUB_TOKEN, config.SONARQUBE_TOKEN].filter(Boolean)
@@ -109,38 +146,63 @@ async function main(): Promise<void> {
   );
 
   let stopping = false;
-  process.once("SIGINT", () => {
+  let activeRunId: string | null = null;
+  const sleepController = new AbortController();
+  const requestShutdown = (signal: string) => {
+    if (stopping) return;
     stopping = true;
-    log("daemon_signal", { signal: "SIGINT" });
-  });
-  process.once("SIGTERM", () => {
-    stopping = true;
-    log("daemon_signal", { signal: "SIGTERM" });
-  });
+    log("daemon_signal", {
+      signal,
+      activeRunId,
+      cyclesCompleted: daemonState.cyclesCompleted,
+      branch: daemonState.branchName
+    });
+    saveDaemonState(config.resolvedDataDir, daemonState);
+    sleepController.abort();
+    if (activeRunId) {
+      void engine.cancelRun(activeRunId);
+    }
+  };
+  process.once("SIGINT", () => requestShutdown("SIGINT"));
+  process.once("SIGTERM", () => requestShutdown("SIGTERM"));
+  if (process.platform === "win32") {
+    process.once("SIGBREAK", () => requestShutdown("SIGBREAK"));
+  }
 
   log("daemon_started", {
     repository: repoFullName,
+    branch: daemonState.branchName,
+    baseCommit: daemonState.baseCommit,
     hours,
     intervalSeconds,
     maxFixes,
+    maxIssueAttempts: daemonState.maxAttemptsPerIssue,
     allowlist: config.repoAllowlist,
     tirionBinary: config.TIRION_CLI_PATH,
+    priorTrackedIssues: Object.keys(daemonState.issueAttempts).length,
     startedAt: new Date().toISOString()
   });
 
   let cycle = 0;
-  while (!stopping && Date.now() < deadline) {
+  while (!stopping && Date.now() < deadline && cycle < maxCycles) {
     cycle++;
-    log("cycle_started", { cycle });
+    log("cycle_started", {
+      cycle,
+      branch: daemonState.branchName,
+      skipIssueCount: getDaemonSkipIssueIds(daemonState).length,
+      accumulatedChangedFiles: daemonState.accumulatedChangedFiles
+    });
     try {
       const interrupted = engine.findInterruptedRunIds();
       let runId: string;
       if (interrupted.length > 0) {
         runId = interrupted[0]!;
+        activeRunId = runId;
         log("cycle_recovering_interrupted_run", { cycle, runId, interrupted });
         const resumed = await engine.resumeRun(runId);
         log("cycle_resume_requested", { cycle, runId, status: resumed.status, resumed: resumed.resumed });
       } else {
+        if (stopping) break;
         const existing = stateStore.getRepositoryByFullName(repoFullName);
         const connection = existing ?? {
           id: `gh-${repoFullName.replace("/", "-")}`,
@@ -169,30 +231,74 @@ async function main(): Promise<void> {
         if (!existing || sonarKey) {
           stateStore.upsertRepository(connection);
         }
+        const skipIssueIds = getDaemonSkipIssueIds(daemonState);
         const run = engine.createRun({
           repositoryId: connection.id,
           repositoryFullName: connection.fullName,
-          maxFixes
+          maxFixes,
+          daemonId,
+          branchName: daemonState.branchName,
+          skipIssueIds,
+          priorChangedFiles: daemonState.accumulatedChangedFiles
         });
         runId = run.id;
-        log("cycle_run_created", { cycle, runId, branch: run.branchName });
+        activeRunId = runId;
+        log("cycle_run_created", {
+          cycle,
+          runId,
+          branch: run.branchName,
+          reusingBranch: daemonState.baseCommit !== null,
+          skipIssueIds
+        });
         await engine.startRun(runId);
       }
 
       const finished = await engine.waitForRun(runId, 30 * 60 * 1000);
+      activeRunId = null;
+
+      const snapshot = loadRunSnapshot(config.resolvedDataDir, runId);
+      const activeDecision = snapshot?.activeTaskId
+        ? snapshot.decisions.find((d) => d.taskId === snapshot.activeTaskId)
+        : undefined;
+      const rawIssue = snapshot?.activeTaskId
+        ? snapshot.rawIssues?.find((i) => i.id === snapshot.activeTaskId)
+        : undefined;
+
+      daemonState = recordDaemonCycleResult(daemonState, {
+        runId,
+        baseCommit: snapshot?.baseCommit ?? daemonState.baseCommit,
+        activeTaskId: snapshot?.activeTaskId ?? null,
+        activeTaskRule: rawIssue?.rule,
+        activeTaskFilePath: rawIssue?.filePath ?? activeDecision?.expectedFiles[0],
+        codingAttempted: Boolean(snapshot?.codingResult?.attempted),
+        codingOk: Boolean(snapshot?.codingResult?.result?.ok),
+        testsPassed: Boolean(snapshot?.testResult?.passed),
+        qualityBranchScoped: snapshot?.qualityResult?.branchScoped ?? false,
+        qualityPassed: Boolean(snapshot?.qualityResult?.passed),
+        prCreated: Boolean(snapshot?.prInfo),
+        changedFiles: snapshot?.testResult?.summary?.changedFiles ?? [],
+        reason: snapshot?.codingResult?.error ?? snapshot?.testResult?.error ?? snapshot?.errorMessage
+      });
+      saveDaemonState(config.resolvedDataDir, daemonState);
+
       log("cycle_finished", {
         cycle,
         runId,
+        branch: daemonState.branchName,
+        baseCommit: daemonState.baseCommit,
         status: finished?.status ?? "unknown",
         issuesDiscovered: finished?.issuesDiscovered ?? 0,
         fixesProposed: finished?.fixesProposed ?? 0,
         testsPassed: finished?.testsPassed ?? 0,
         testsFailed: finished?.testsFailed ?? 0,
         qualityGateStatus: finished?.qualityGateStatus ?? "NOT_CONFIGURED",
+        accumulatedChangedFiles: daemonState.accumulatedChangedFiles,
+        trackedIssuesCount: Object.keys(daemonState.issueAttempts).length,
         reportId: finished?.reportId ?? null,
         errorMessage: finished?.errorMessage ?? null
       });
     } catch (error) {
+      activeRunId = null;
       log("cycle_error", {
         cycle,
         error: error instanceof Error ? error.message : String(error)
@@ -200,15 +306,25 @@ async function main(): Promise<void> {
     }
 
     const remainingMs = deadline - Date.now();
-    if (stopping || remainingMs <= 0) break;
+    if (stopping || remainingMs <= 0 || cycle >= maxCycles) break;
     const waitMs = Math.min(intervalSeconds * 1000, remainingMs);
     log("cycle_waiting", { cycle, waitMs, resumeAt: new Date(Date.now() + waitMs).toISOString() });
-    await new Promise((resolve) => setTimeout(resolve, waitMs));
+    const completedSleep = await interruptibleSleep(waitMs, sleepController.signal);
+    if (!completedSleep) {
+      log("cycle_wait_interrupted", { cycle, reason: "shutdown_signal" });
+      break;
+    }
   }
 
+  saveDaemonState(config.resolvedDataDir, daemonState);
   log("daemon_finished", {
     cycles: cycle,
+    cyclesCompleted: daemonState.cyclesCompleted,
     stopping,
+    branch: daemonState.branchName,
+    baseCommit: daemonState.baseCommit,
+    accumulatedChangedFiles: daemonState.accumulatedChangedFiles,
+    trackedIssuesCount: Object.keys(daemonState.issueAttempts).length,
     finishedAt: new Date().toISOString(),
     logPath
   });

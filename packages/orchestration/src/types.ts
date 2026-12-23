@@ -112,6 +112,12 @@ export interface WorkflowRunState {
   activeTaskId?: string | null;
   /** Local workspace path for the isolated branch. */
   workspacePath?: string | null;
+  /** Optional daemon identifier owning a persistent maintenance branch across cycles. */
+  daemonId?: string;
+  /** Issue IDs already attempted/deferred at daemon level so cycles never repeat them. */
+  skipIssueIds?: string[];
+  /** Files modified and locally verified by earlier cycles on the same daemon branch. */
+  priorChangedFiles?: string[];
   /** Base commit the isolated branch was created from. */
   baseCommit?: string | null;
   /** Coding agent result (Tirion CLI). */
@@ -207,6 +213,10 @@ export interface CreateWorkflowRunInput {
   taskTypes?: MaintenanceTaskKind[];
   maxFixes?: number;
   maxDurationMinutes?: number;
+  daemonId?: string;
+  branchName?: string;
+  skipIssueIds?: string[];
+  priorChangedFiles?: string[];
 }
 
 /**
