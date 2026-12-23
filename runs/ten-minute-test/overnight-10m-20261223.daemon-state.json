@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "daemonId": "overnight-10m-20261223",
+  "repositoryFullName": "mnp210/NightShift",
+  "branchName": "reponight/daemon/overnight-10m-20261223",
+  "baseCommit": "0330f92971382c4615b58439d65fbe0f689a9322",
+  "startedAt": "2026-12-23T11:43:55.279Z",
+  "updatedAt": "2026-12-23T11:56:01.210Z",
+  "cyclesCompleted": 2,
+  "maxAttemptsPerIssue": 2,
+  "accumulatedChangedFiles": [
+    "packages/integrations/src/workspace.ts",
+    "packages/shared/src/repo-path.ts"
+  ],
+  "issueAttempts": {
+    "sonar-AaKiOyrhbARcHDM4mS7u": {
+      "issueId": "sonar-AaKiOyrhbARcHDM4mS7u",
+      "rule": "typescript:S2871",
+      "filePath": "packages/shared/src/repo-path.ts",
+      "attempts": 1,
+      "lastRunId": "wf-20261223114355-n7scui",
+      "lastOutcome": "locally_verified",
+      "sonarVerified": false,
+      "changedFiles": [
+        "packages/shared/src/repo-path.ts"
+      ],
+      "updatedAt": "2026-12-23T11:49:27.805Z"
+    },
+    "sonar-AaKZloCN48RJgdbJtexn": {
+      "issueId": "sonar-AaKZloCN48RJgdbJtexn",
+      "rule": "typescript:S2871",
+      "filePath": "packages/integrations/src/workspace.ts",
+      "attempts": 1,
+      "lastRunId": "wf-20261223115027-u6d8da",
+      "lastOutcome": "locally_verified",
+      "sonarVerified": false,
+      "changedFiles": [
+        "packages/integrations/src/workspace.ts",
+        "packages/shared/src/repo-path.ts"
+      ],
+      "updatedAt": "2026-12-23T11:56:01.207Z"
+    }
+  },
+  "lastRunId": "wf-20261223115027-u6d8da"
+}

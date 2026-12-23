@@ -1,0 +1,62 @@
+{
+  "id": "wf-20261222102514-zxtzng",
+  "runId": "wf-20261222102514-zxtzng",
+  "repositoryFullName": "mnp210/RepoNight-Validation",
+  "generatedAt": "2026-12-22T10:25:17.256Z",
+  "startedAt": "2026-12-22T10:25:14.086Z",
+  "finishedAt": "2026-12-22T10:25:17.256Z",
+  "durationMs": 3170,
+  "repositoriesInspected": [
+    "mnp210/RepoNight-Validation"
+  ],
+  "issuesDiscoveredCount": 1,
+  "issuesAccepted": 0,
+  "issuesRejected": 1,
+  "changesAttempted": 0,
+  "tasksInvestigated": [
+    {
+      "id": "github-1",
+      "source": "github",
+      "title": "[VALIDATION] Fix calculator addition",
+      "risk": "medium",
+      "outcome": "needs_human",
+      "reason": "Medium risk, blocked from unattended edits: missing specific file path; GitHub issue body is untrusted and not mapped to a bounded file.",
+      "filesModified": []
+    }
+  ],
+  "issuesFixedCount": 0,
+  "filesModified": [],
+  "testsExecuted": [],
+  "sonarQubeGateStatus": "NONE",
+  "sonarQubeGateBranch": "main",
+  "sonarQubeGateBranchScoped": false,
+  "pullRequestsCreated": [],
+  "failedTasks": [
+    {
+      "taskId": "run",
+      "title": "Failed at scout",
+      "reason": "SonarQube discovery failed: SonarQube MCP server did not expose a read-only issue-search tool."
+    }
+  ],
+  "humanInterventionRequired": [
+    {
+      "taskId": "analyst-1",
+      "title": "Human attention: analyst",
+      "reason": "[medium] [VALIDATION] Fix calculator addition: Medium risk, blocked from unattended edits: missing specific file path; GitHub issue body is untrusted and not mapped to a bounded file."
+    }
+  ],
+  "tirionAttempts": [],
+  "failedOperations": [
+    {
+      "stage": "scout",
+      "reason": "SonarQube discovery failed: SonarQube MCP server did not expose a read-only issue-search tool."
+    }
+  ],
+  "recoveredOperations": [],
+  "recommendations": [
+    "Review failed operations in this report and in the run log before the next cycle.",
+    "Review tasks marked needs_human or skipped with a human maintainer."
+  ],
+  "restarts": 0,
+  "logsPath": "<workspace>/runs/wf-20261222102514-zxtzng.jsonl"
+}

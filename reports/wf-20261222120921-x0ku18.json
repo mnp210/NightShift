@@ -1,0 +1,258 @@
+{
+  "id": "wf-20261222120921-x0ku18",
+  "runId": "wf-20261222120921-x0ku18",
+  "repositoryFullName": "mnp210/NightShift",
+  "generatedAt": "2026-12-22T12:19:33.358Z",
+  "startedAt": "2026-12-22T12:09:21.405Z",
+  "finishedAt": "2026-12-22T12:19:33.358Z",
+  "durationMs": 611953,
+  "repositoriesInspected": [
+    "mnp210/NightShift"
+  ],
+  "issuesDiscoveredCount": 18,
+  "issuesAccepted": 12,
+  "issuesRejected": 6,
+  "changesAttempted": 1,
+  "tasksInvestigated": [
+    {
+      "id": "sonar-AaKZloCT48RJgdbJtexo",
+      "source": "sonarqube",
+      "title": "Make sure publicly writable directories are used safely here.",
+      "risk": "high",
+      "outcome": "skipped",
+      "reason": "High risk: type 'VULNERABILITY' requires human security review. Never edited unattended.",
+      "filesModified": []
+    },
+    {
+      "id": "sonar-AaKZloCT48RJgdbJtexp",
+      "source": "sonarqube",
+      "title": "Make sure publicly writable directories are used safely here.",
+      "risk": "high",
+      "outcome": "skipped",
+      "reason": "High risk: type 'VULNERABILITY' requires human security review. Never edited unattended.",
+      "filesModified": []
+    },
+    {
+      "id": "sonar-AaKZloCT48RJgdbJtexq",
+      "source": "sonarqube",
+      "title": "Make sure publicly writable directories are used safely here.",
+      "risk": "high",
+      "outcome": "skipped",
+      "reason": "High risk: type 'VULNERABILITY' requires human security review. Never edited unattended.",
+      "filesModified": []
+    },
+    {
+      "id": "sonar-AaKZloCT48RJgdbJtexr",
+      "source": "sonarqube",
+      "title": "Make sure publicly writable directories are used safely here.",
+      "risk": "high",
+      "outcome": "skipped",
+      "reason": "High risk: type 'VULNERABILITY' requires human security review. Never edited unattended.",
+      "filesModified": []
+    },
+    {
+      "id": "sonar-AaKZloCb48RJgdbJtext",
+      "source": "sonarqube",
+      "title": "Avoid non-native interactive elements. If using native HTML is not possible, add an appropriate role and support for tabbing, mouse, keyboard, and touch inputs to an interactive content element.",
+      "risk": "low",
+      "outcome": "skipped",
+      "reason": "Deferred by maxFixes limit for this run.",
+      "filesModified": []
+    },
+    {
+      "id": "sonar-AaKZloCg48RJgdbJtexu",
+      "source": "sonarqube",
+      "title": "A form label must be associated with a control.",
+      "risk": "low",
+      "outcome": "skipped",
+      "reason": "Deferred by maxFixes limit for this run.",
+      "filesModified": []
+    },
+    {
+      "id": "sonar-AaKZloCg48RJgdbJtexv",
+      "source": "sonarqube",
+      "title": "A form label must be associated with a control.",
+      "risk": "low",
+      "outcome": "skipped",
+      "reason": "Deferred by maxFixes limit for this run.",
+      "filesModified": []
+    },
+    {
+      "id": "sonar-AaKZloCg48RJgdbJtexw",
+      "source": "sonarqube",
+      "title": "A form label must be associated with a control.",
+      "risk": "low",
+      "outcome": "skipped",
+      "reason": "Deferred by maxFixes limit for this run.",
+      "filesModified": []
+    },
+    {
+      "id": "sonar-AaKZloCr48RJgdbJtexx",
+      "source": "sonarqube",
+      "title": "A form label must be associated with a control.",
+      "risk": "low",
+      "outcome": "skipped",
+      "reason": "Deferred by maxFixes limit for this run.",
+      "filesModified": []
+    },
+    {
+      "id": "sonar-AaKZloCr48RJgdbJtexy",
+      "source": "sonarqube",
+      "title": "A form label must be associated with a control.",
+      "risk": "low",
+      "outcome": "skipped",
+      "reason": "Deferred by maxFixes limit for this run.",
+      "filesModified": []
+    },
+    {
+      "id": "sonar-AaKZloCr48RJgdbJtexz",
+      "source": "sonarqube",
+      "title": "A form label must be associated with a control.",
+      "risk": "low",
+      "outcome": "skipped",
+      "reason": "Deferred by maxFixes limit for this run.",
+      "filesModified": []
+    },
+    {
+      "id": "sonar-AaKZloC748RJgdbJtex0",
+      "source": "sonarqube",
+      "title": "Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.",
+      "risk": "low",
+      "outcome": "skipped",
+      "reason": "Deferred by maxFixes limit for this run.",
+      "filesModified": []
+    },
+    {
+      "id": "sonar-AaKZloC748RJgdbJtex1",
+      "source": "sonarqube",
+      "title": "Provide a compare function that depends on \"String.localeCompare\", to reliably sort elements alphabetically.",
+      "risk": "low",
+      "outcome": "failed",
+      "reason": "tirion: Offline mode is active (TIRION_OFFLINE=1): only loopback model-runtime connections are permitted; external providers, catalogs, telemetry, updates, web, MCP, hooks, browser, and computer control are blocked.\ntirion: session sess_f8cfd5a88d86039f\ntool: repo_map\ntool: callee_trace, runId\nwarning: Run warning: ollama/qwen3.5:2b-q4_K_M: Ollama runs part of this model on the CPU at the context window Tirion asks for, so reading each prompt takes several times longer. A smaller Context window (`num_ctx`) for this Ollama Provider profile in /config may fit it on the GPU.\ntool: read_slice, codejanitor/src/integrations/github/index.ts\ntool: definition_search, String.localeCompare\ntool: read_slice, codejanitor/src/integrations/github/index.ts\ntool: apply_patch\ntool: apply_patch, failed: invalid tool arguments: `operations` arrived as JSON text that breaks at line 1 column 126, after `…tart_line\": 218, \"search\": \"\\\\\\\\\\\\\\\\\", r`, so nothing was applied. Send `operations` as a native JSON array of operation objects, not a quoted string\ntool: apply_patch, codejanitor/src/integrations/github/index.ts\ntool: apply_patch, codejanitor/src/integrations/github/index.ts, failed: invalid tool arguments: apply_patch: unknown field `description`, expected one of `path`, `search`, `replace`, `expected_sha256`, `allow_multiple`, `fallback`, `allow_literal_redaction_marker`, `start_line` at `operations[0]`\ntool: apply_patch, codejanitor/src/integrations/github/index.ts\ntool: apply_patch, codejanitor/src/integrations/github/index.ts, failed: invalid tool arguments: apply_patch: unknown field `replace_with_search`, expected one of `path`, `search`, `replace`, `expected_sha256`, `allow_multiple`, `fallback`, `allow_literal_redaction_marker`, `start_line` at `operations[0]`\ntool: apply_patch, codejanitor/src/integrations/github/index.ts\ntool: apply_patch, codejanitor/src/integrations/github/index.ts, failed: search text was not found\ntool: read_slice, codejanitor/src/integrations/github/index.ts\ntool: read_slice, codejanitor/src/integrations/github/index.ts\ntool: apply_patch\ntool: apply_patch, failed: invalid tool arguments: `operations` arrived as JSON text that breaks at line 1 column 176, after `… } from 'node:util';\",\"start_line\":10}]}`, so nothing was applied. Send `operations` as a native JSON array of operation objects, not a quoted string\ntool: apply_patch\ntool: apply_patch, failed: invalid tool arguments: `operations` arrived as JSON text that breaks at line 1 column 176, after `… } from 'node:util';\",\"start_line\":10}]}`, so nothing was applied. Send `operations` as a native JSON array of operation objects, not a quoted string\ntool: apply_patch\ntool: apply_patch, failed: invalid tool arguments: `operations` arrived as JSON text that breaks at line 1 column 176, after `… } from 'node:util';\",\"start_line\":10}]}`, so nothing was applied. Send `operations` as a native JSON array of operation objects, not a quoted string\ntool: apply_patch\ntool: apply_patch, failed: invalid tool arguments: `operations` arrived as JSON text that breaks at line 1 column 149, after `…ce\":\"'localeCompare'\",\"start_line\":10}]}`, so nothing was applied. Send `operations` as a native JSON array of operation objects, not a quoted string\ntool: apply_patch\ntool: apply_patch, failed: invalid tool arguments: `operations` arrived as JSON text that breaks at line 1 column 149, after `…ce\":\"'localeCompare'\",\"start_line\":10}]}`, so nothing was applied. Send `operations` as a native JSON array of operation objects, not a quoted string\ntool: apply_patch\ntool: apply_patch, failed: invalid tool arguments: `operations` arrived as JSON text that breaks at line 1 column 157, after `…rch\":\"'\\\\\\\\\\\\\\\\\\\\\\\"'\",\"start_line\":10}]}`, so nothing was applied. Send `operations` as a native JSON array of operation objects, not a quoted string\ntool: apply_patch\ntool: apply_patch, failed: invalid tool arguments: `operations` arrived as JSON text that breaks at line 1 column 126, after `…ce\":\"'localeCompare'\",\"start_line\":10}]}`, so nothing was applied. Send `operations` as a native JSON array of operation objects, not a quoted string\ntool: read_slice, codejanitor/src/integrations/github/index.ts\ntool: apply_patch\ntool: apply_patch, failed: delete_file target missing: path must not be empty\ntool: apply_patch, codejanitor/src/integrations/github/index.ts\ntool: apply_patch, codejanitor/src/integrations/github/index.ts, failed: search text was not found\ntool: read_slice, codejanitor/src/integrations/github/index.ts\ntool: read_slice, codejanitor/src/integrations/github/index.ts\ntool: grep, localeCompare\ntool: read_slice, codejanitor/src/integrations/github/index.ts\ntool: glob, *.ts\ntool: read_slice, codejanitor/src/integrations/github/index.ts\ntool: shell, cd codejanitor && git status\ntool: shell, cd codejanitor && git status, failed: exit 1\n\nwarning: --timeout elapsed; cancelling the run and finalizing the session\ntirion: cancelled after 5m 00s, 28 tool calls, 12 failed, 1 file, qwen3.5:2b-q4_K_M, 594,492 input and 4,529 output tokens, $0.00, session sess_f8cfd5a88d86039f\nerror: interrupted by termination signal (SIGTERM)\n  next: continue it in the session with `tirion --resume sess_f8cfd5a88d86039f`\n",
+      "filesModified": []
+    },
+    {
+      "id": "sonar-AaKZloCT48RJgdbJtexs",
+      "source": "sonarqube",
+      "title": "Make sure the \"PATH\" variable only contains fixed, unwriteable directories.",
+      "risk": "high",
+      "outcome": "skipped",
+      "reason": "High risk: type 'VULNERABILITY' requires human security review. Never edited unattended.",
+      "filesModified": []
+    },
+    {
+      "id": "sonar-AaKZloCN48RJgdbJtexl",
+      "source": "sonarqube",
+      "title": "Make sure the \"PATH\" variable only contains fixed, unwriteable directories.",
+      "risk": "high",
+      "outcome": "skipped",
+      "reason": "High risk: type 'VULNERABILITY' requires human security review. Never edited unattended.",
+      "filesModified": []
+    },
+    {
+      "id": "sonar-AaKZloCN48RJgdbJtexm",
+      "source": "sonarqube",
+      "title": "Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.",
+      "risk": "low",
+      "outcome": "skipped",
+      "reason": "Deferred by maxFixes limit for this run.",
+      "filesModified": []
+    },
+    {
+      "id": "sonar-AaKZloCN48RJgdbJtexn",
+      "source": "sonarqube",
+      "title": "Provide a compare function that depends on \"String.localeCompare\", to reliably sort elements alphabetically.",
+      "risk": "low",
+      "outcome": "skipped",
+      "reason": "Deferred by maxFixes limit for this run.",
+      "filesModified": []
+    },
+    {
+      "id": "sonar-AaKZloA448RJgdbJtexk",
+      "source": "sonarqube",
+      "title": "Promises must be awaited, end with a call to .catch, end with a call to .then with a rejection handler or be explicitly marked as ignored with the `void` operator.",
+      "risk": "low",
+      "outcome": "skipped",
+      "reason": "Deferred by maxFixes limit for this run.",
+      "filesModified": []
+    }
+  ],
+  "issuesFixedCount": 0,
+  "filesModified": [],
+  "testsExecuted": [],
+  "sonarQubeGateStatus": "OK",
+  "sonarQubeGateBranch": "main",
+  "sonarQubeGateBranchScoped": false,
+  "pullRequestsCreated": [],
+  "failedTasks": [
+    {
+      "taskId": "sonar-AaKZloC748RJgdbJtex1",
+      "title": "Failed at coding",
+      "reason": "tirion: Offline mode is active (TIRION_OFFLINE=1): only loopback model-runtime connections are permitted; external providers, catalogs, telemetry, updates, web, MCP, hooks, browser, and computer control are blocked.\ntirion: session sess_f8cfd5a88d86039f\ntool: repo_map\ntool: callee_trace, runId\nwarning: Run warning: ollama/qwen3.5:2b-q4_K_M: Ollama runs part of this model on the CPU at the context window Tirion asks for, so reading each prompt takes several times longer. A smaller Context window (`num_ctx`) for this Ollama Provider profile in /config may fit it on the GPU.\ntool: read_slice, codejanitor/src/integrations/github/index.ts\ntool: definition_search, String.localeCompare\ntool: read_slice, codejanitor/src/integrations/github/index.ts\ntool: apply_patch\ntool: apply_patch, failed: invalid tool arguments: `operations` arrived as JSON text that breaks at line 1 column 126, after `…tart_line\": 218, \"search\": \"\\\\\\\\\\\\\\\\\", r`, so nothing was applied. Send `operations` as a native JSON array of operation objects, not a quoted string\ntool: apply_patch, codejanitor/src/integrations/github/index.ts\ntool: apply_patch, codejanitor/src/integrations/github/index.ts, failed: invalid tool arguments: apply_patch: unknown field `description`, expected one of `path`, `search`, `replace`, `expected_sha256`, `allow_multiple`, `fallback`, `allow_literal_redaction_marker`, `start_line` at `operations[0]`\ntool: apply_patch, codejanitor/src/integrations/github/index.ts\ntool: apply_patch, codejanitor/src/integrations/github/index.ts, failed: invalid tool arguments: apply_patch: unknown field `replace_with_search`, expected one of `path`, `search`, `replace`, `expected_sha256`, `allow_multiple`, `fallback`, `allow_literal_redaction_marker`, `start_line` at `operations[0]`\ntool: apply_patch, codejanitor/src/integrations/github/index.ts\ntool: apply_patch, codejanitor/src/integrations/github/index.ts, failed: search text was not found\ntool: read_slice, codejanitor/src/integrations/github/index.ts\ntool: read_slice, codejanitor/src/integrations/github/index.ts\ntool: apply_patch\ntool: apply_patch, failed: invalid tool arguments: `operations` arrived as JSON text that breaks at line 1 column 176, after `… } from 'node:util';\",\"start_line\":10}]}`, so nothing was applied. Send `operations` as a native JSON array of operation objects, not a quoted string\ntool: apply_patch\ntool: apply_patch, failed: invalid tool arguments: `operations` arrived as JSON text that breaks at line 1 column 176, after `… } from 'node:util';\",\"start_line\":10}]}`, so nothing was applied. Send `operations` as a native JSON array of operation objects, not a quoted string\ntool: apply_patch\ntool: apply_patch, failed: invalid tool arguments: `operations` arrived as JSON text that breaks at line 1 column 176, after `… } from 'node:util';\",\"start_line\":10}]}`, so nothing was applied. Send `operations` as a native JSON array of operation objects, not a quoted string\ntool: apply_patch\ntool: apply_patch, failed: invalid tool arguments: `operations` arrived as JSON text that breaks at line 1 column 149, after `…ce\":\"'localeCompare'\",\"start_line\":10}]}`, so nothing was applied. Send `operations` as a native JSON array of operation objects, not a quoted string\ntool: apply_patch\ntool: apply_patch, failed: invalid tool arguments: `operations` arrived as JSON text that breaks at line 1 column 149, after `…ce\":\"'localeCompare'\",\"start_line\":10}]}`, so nothing was applied. Send `operations` as a native JSON array of operation objects, not a quoted string\ntool: apply_patch\ntool: apply_patch, failed: invalid tool arguments: `operations` arrived as JSON text that breaks at line 1 column 157, after `…rch\":\"'\\\\\\\\\\\\\\\\\\\\\\\"'\",\"start_line\":10}]}`, so nothing was applied. Send `operations` as a native JSON array of operation objects, not a quoted string\ntool: apply_patch\ntool: apply_patch, failed: invalid tool arguments: `operations` arrived as JSON text that breaks at line 1 column 126, after `…ce\":\"'localeCompare'\",\"start_line\":10}]}`, so nothing was applied. Send `operations` as a native JSON array of operation objects, not a quoted string\ntool: read_slice, codejanitor/src/integrations/github/index.ts\ntool: apply_patch\ntool: apply_patch, failed: delete_file target missing: path must not be empty\ntool: apply_patch, codejanitor/src/integrations/github/index.ts\ntool: apply_patch, codejanitor/src/integrations/github/index.ts, failed: search text was not found\ntool: read_slice, codejanitor/src/integrations/github/index.ts\ntool: read_slice, codejanitor/src/integrations/github/index.ts\ntool: grep, localeCompare\ntool: read_slice, codejanitor/src/integrations/github/index.ts\ntool: glob, *.ts\ntool: read_slice, codejanitor/src/integrations/github/index.ts\ntool: shell, cd codejanitor && git status\ntool: shell, cd codejanitor && git status, failed: exit 1\n\nwarning: --timeout elapsed; cancelling the run and finalizing the session\ntirion: cancelled after 5m 00s, 28 tool calls, 12 failed, 1 file, qwen3.5:2b-q4_K_M, 594,492 input and 4,529 output tokens, $0.00, session sess_f8cfd5a88d86039f\nerror: interrupted by termination signal (SIGTERM)\n  next: continue it in the session with `tirion --resume sess_f8cfd5a88d86039f`\n"
+    }
+  ],
+  "humanInterventionRequired": [
+    {
+      "taskId": "analyst-1",
+      "title": "Human attention: analyst",
+      "reason": "[high] Make sure publicly writable directories are used safely here.: High risk: type 'VULNERABILITY' requires human security review. Never edited unattended."
+    },
+    {
+      "taskId": "analyst-2",
+      "title": "Human attention: analyst",
+      "reason": "[high] Make sure publicly writable directories are used safely here.: High risk: type 'VULNERABILITY' requires human security review. Never edited unattended."
+    },
+    {
+      "taskId": "analyst-3",
+      "title": "Human attention: analyst",
+      "reason": "[high] Make sure publicly writable directories are used safely here.: High risk: type 'VULNERABILITY' requires human security review. Never edited unattended."
+    },
+    {
+      "taskId": "analyst-4",
+      "title": "Human attention: analyst",
+      "reason": "[high] Make sure publicly writable directories are used safely here.: High risk: type 'VULNERABILITY' requires human security review. Never edited unattended."
+    },
+    {
+      "taskId": "analyst-5",
+      "title": "Human attention: analyst",
+      "reason": "[high] Make sure the \"PATH\" variable only contains fixed, unwriteable directories.: High risk: type 'VULNERABILITY' requires human security review. Never edited unattended."
+    },
+    {
+      "taskId": "analyst-6",
+      "title": "Human attention: analyst",
+      "reason": "[high] Make sure the \"PATH\" variable only contains fixed, unwriteable directories.: High risk: type 'VULNERABILITY' requires human security review. Never edited unattended."
+    }
+  ],
+  "tirionAttempts": [
+    {
+      "attempt": 1,
+      "ok": false,
+      "outcome": "failed",
+      "sessionId": "sess_369bc405155148f7",
+      "exitCode": 143,
+      "timedOut": false
+    },
+    {
+      "attempt": 2,
+      "ok": false,
+      "outcome": "failed",
+      "sessionId": "sess_f8cfd5a88d86039f",
+      "exitCode": 143,
+      "timedOut": false
+    }
+  ],
+  "failedOperations": [
+    {
+      "stage": "coding",
+      "reason": "tirion: Offline mode is active (TIRION_OFFLINE=1): only loopback model-runtime connections are permitted; external providers, catalogs, telemetry, updates, web, MCP, hooks, browser, and computer control are blocked.\ntirion: session sess_f8cfd5a88d86039f\ntool: repo_map\ntool: callee_trace, runId\nwarning: Run warning: ollama/qwen3.5:2b-q4_K_M: Ollama runs part of this model on the CPU at the context window Tirion asks for, so reading each prompt takes several times longer. A smaller Context window (`num_ctx`) for this Ollama Provider profile in /config may fit it on the GPU.\ntool: read_slice, codejanitor/src/integrations/github/index.ts\ntool: definition_search, String.localeCompare\ntool: read_slice, codejanitor/src/integrations/github/index.ts\ntool: apply_patch\ntool: apply_patch, failed: invalid tool arguments: `operations` arrived as JSON text that breaks at line 1 column 126, after `…tart_line\": 218, \"search\": \"\\\\\\\\\\\\\\\\\", r`, so nothing was applied. Send `operations` as a native JSON array of operation objects, not a quoted string\ntool: apply_patch, codejanitor/src/integrations/github/index.ts\ntool: apply_patch, codejanitor/src/integrations/github/index.ts, failed: invalid tool arguments: apply_patch: unknown field `description`, expected one of `path`, `search`, `replace`, `expected_sha256`, `allow_multiple`, `fallback`, `allow_literal_redaction_marker`, `start_line` at `operations[0]`\ntool: apply_patch, codejanitor/src/integrations/github/index.ts\ntool: apply_patch, codejanitor/src/integrations/github/index.ts, failed: invalid tool arguments: apply_patch: unknown field `replace_with_search`, expected one of `path`, `search`, `replace`, `expected_sha256`, `allow_multiple`, `fallback`, `allow_literal_redaction_marker`, `start_line` at `operations[0]`\ntool: apply_patch, codejanitor/src/integrations/github/index.ts\ntool: apply_patch, codejanitor/src/integrations/github/index.ts, failed: search text was not found\ntool: read_slice, codejanitor/src/integrations/github/index.ts\ntool: read_slice, codejanitor/src/integrations/github/index.ts\ntool: apply_patch\ntool: apply_patch, failed: invalid tool arguments: `operations` arrived as JSON text that breaks at line 1 column 176, after `… } from 'node:util';\",\"start_line\":10}]}`, so nothing was applied. Send `operations` as a native JSON array of operation objects, not a quoted string\ntool: apply_patch\ntool: apply_patch, failed: invalid tool arguments: `operations` arrived as JSON text that breaks at line 1 column 176, after `… } from 'node:util';\",\"start_line\":10}]}`, so nothing was applied. Send `operations` as a native JSON array of operation objects, not a quoted string\ntool: apply_patch\ntool: apply_patch, failed: invalid tool arguments: `operations` arrived as JSON text that breaks at line 1 column 176, after `… } from 'node:util';\",\"start_line\":10}]}`, so nothing was applied. Send `operations` as a native JSON array of operation objects, not a quoted string\ntool: apply_patch\ntool: apply_patch, failed: invalid tool arguments: `operations` arrived as JSON text that breaks at line 1 column 149, after `…ce\":\"'localeCompare'\",\"start_line\":10}]}`, so nothing was applied. Send `operations` as a native JSON array of operation objects, not a quoted string\ntool: apply_patch\ntool: apply_patch, failed: invalid tool arguments: `operations` arrived as JSON text that breaks at line 1 column 149, after `…ce\":\"'localeCompare'\",\"start_line\":10}]}`, so nothing was applied. Send `operations` as a native JSON array of operation objects, not a quoted string\ntool: apply_patch\ntool: apply_patch, failed: invalid tool arguments: `operations` arrived as JSON text that breaks at line 1 column 157, after `…rch\":\"'\\\\\\\\\\\\\\\\\\\\\\\"'\",\"start_line\":10}]}`, so nothing was applied. Send `operations` as a native JSON array of operation objects, not a quoted string\ntool: apply_patch\ntool: apply_patch, failed: invalid tool arguments: `operations` arrived as JSON text that breaks at line 1 column 126, after `…ce\":\"'localeCompare'\",\"start_line\":10}]}`, so nothing was applied. Send `operations` as a native JSON array of operation objects, not a quoted string\ntool: read_slice, codejanitor/src/integrations/github/index.ts\ntool: apply_patch\ntool: apply_patch, failed: delete_file target missing: path must not be empty\ntool: apply_patch, codejanitor/src/integrations/github/index.ts\ntool: apply_patch, codejanitor/src/integrations/github/index.ts, failed: search text was not found\ntool: read_slice, codejanitor/src/integrations/github/index.ts\ntool: read_slice, codejanitor/src/integrations/github/index.ts\ntool: grep, localeCompare\ntool: read_slice, codejanitor/src/integrations/github/index.ts\ntool: glob, *.ts\ntool: read_slice, codejanitor/src/integrations/github/index.ts\ntool: shell, cd codejanitor && git status\ntool: shell, cd codejanitor && git status, failed: exit 1\n\nwarning: --timeout elapsed; cancelling the run and finalizing the session\ntirion: cancelled after 5m 00s, 28 tool calls, 12 failed, 1 file, qwen3.5:2b-q4_K_M, 594,492 input and 4,529 output tokens, $0.00, session sess_f8cfd5a88d86039f\nerror: interrupted by termination signal (SIGTERM)\n  next: continue it in the session with `tirion --resume sess_f8cfd5a88d86039f`\n"
+    }
+  ],
+  "recoveredOperations": [],
+  "recommendations": [
+    "Review failed operations in this report and in the run log before the next cycle.",
+    "Review tasks marked needs_human or skipped with a human maintainer."
+  ],
+  "restarts": 0,
+  "evidenceClarification": "Saved structured state records 28 tool calls: 14 successes, 14 errors, 0 denials. The Tirion CLI summary text reports 12 failed calls. RepoNight parseTirionResultJson uses the structured tools counters, so 14 tool errors is authoritative. Outcome: cancelled, exit code 143, after a Tirion timeout warning; timedOut is recorded as false.",
+  "logsPath": "<workspace>/runs/wf-20261222120921-x0ku18.jsonl"
+}

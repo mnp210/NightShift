@@ -1,0 +1,257 @@
+{
+  "id": "wf-20261222120649-2len3z",
+  "runId": "wf-20261222120649-2len3z",
+  "repositoryFullName": "mnp210/NightShift",
+  "generatedAt": "2026-12-22T12:07:23.211Z",
+  "startedAt": "2026-12-22T12:06:49.613Z",
+  "finishedAt": "2026-12-22T12:07:23.211Z",
+  "durationMs": 33598,
+  "repositoriesInspected": [
+    "mnp210/NightShift"
+  ],
+  "issuesDiscoveredCount": 18,
+  "issuesAccepted": 12,
+  "issuesRejected": 6,
+  "changesAttempted": 1,
+  "tasksInvestigated": [
+    {
+      "id": "sonar-AaKZloCT48RJgdbJtexo",
+      "source": "sonarqube",
+      "title": "Make sure publicly writable directories are used safely here.",
+      "risk": "high",
+      "outcome": "skipped",
+      "reason": "High risk: type 'VULNERABILITY' requires human security review. Never edited unattended.",
+      "filesModified": []
+    },
+    {
+      "id": "sonar-AaKZloCT48RJgdbJtexp",
+      "source": "sonarqube",
+      "title": "Make sure publicly writable directories are used safely here.",
+      "risk": "high",
+      "outcome": "skipped",
+      "reason": "High risk: type 'VULNERABILITY' requires human security review. Never edited unattended.",
+      "filesModified": []
+    },
+    {
+      "id": "sonar-AaKZloCT48RJgdbJtexq",
+      "source": "sonarqube",
+      "title": "Make sure publicly writable directories are used safely here.",
+      "risk": "high",
+      "outcome": "skipped",
+      "reason": "High risk: type 'VULNERABILITY' requires human security review. Never edited unattended.",
+      "filesModified": []
+    },
+    {
+      "id": "sonar-AaKZloCT48RJgdbJtexr",
+      "source": "sonarqube",
+      "title": "Make sure publicly writable directories are used safely here.",
+      "risk": "high",
+      "outcome": "skipped",
+      "reason": "High risk: type 'VULNERABILITY' requires human security review. Never edited unattended.",
+      "filesModified": []
+    },
+    {
+      "id": "sonar-AaKZloCb48RJgdbJtext",
+      "source": "sonarqube",
+      "title": "Avoid non-native interactive elements. If using native HTML is not possible, add an appropriate role and support for tabbing, mouse, keyboard, and touch inputs to an interactive content element.",
+      "risk": "low",
+      "outcome": "skipped",
+      "reason": "Deferred by maxFixes limit for this run.",
+      "filesModified": []
+    },
+    {
+      "id": "sonar-AaKZloCg48RJgdbJtexu",
+      "source": "sonarqube",
+      "title": "A form label must be associated with a control.",
+      "risk": "low",
+      "outcome": "skipped",
+      "reason": "Deferred by maxFixes limit for this run.",
+      "filesModified": []
+    },
+    {
+      "id": "sonar-AaKZloCg48RJgdbJtexv",
+      "source": "sonarqube",
+      "title": "A form label must be associated with a control.",
+      "risk": "low",
+      "outcome": "skipped",
+      "reason": "Deferred by maxFixes limit for this run.",
+      "filesModified": []
+    },
+    {
+      "id": "sonar-AaKZloCg48RJgdbJtexw",
+      "source": "sonarqube",
+      "title": "A form label must be associated with a control.",
+      "risk": "low",
+      "outcome": "skipped",
+      "reason": "Deferred by maxFixes limit for this run.",
+      "filesModified": []
+    },
+    {
+      "id": "sonar-AaKZloCr48RJgdbJtexx",
+      "source": "sonarqube",
+      "title": "A form label must be associated with a control.",
+      "risk": "low",
+      "outcome": "skipped",
+      "reason": "Deferred by maxFixes limit for this run.",
+      "filesModified": []
+    },
+    {
+      "id": "sonar-AaKZloCr48RJgdbJtexy",
+      "source": "sonarqube",
+      "title": "A form label must be associated with a control.",
+      "risk": "low",
+      "outcome": "skipped",
+      "reason": "Deferred by maxFixes limit for this run.",
+      "filesModified": []
+    },
+    {
+      "id": "sonar-AaKZloCr48RJgdbJtexz",
+      "source": "sonarqube",
+      "title": "A form label must be associated with a control.",
+      "risk": "low",
+      "outcome": "skipped",
+      "reason": "Deferred by maxFixes limit for this run.",
+      "filesModified": []
+    },
+    {
+      "id": "sonar-AaKZloC748RJgdbJtex0",
+      "source": "sonarqube",
+      "title": "Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.",
+      "risk": "low",
+      "outcome": "skipped",
+      "reason": "Deferred by maxFixes limit for this run.",
+      "filesModified": []
+    },
+    {
+      "id": "sonar-AaKZloC748RJgdbJtex1",
+      "source": "sonarqube",
+      "title": "Provide a compare function that depends on \"String.localeCompare\", to reliably sort elements alphabetically.",
+      "risk": "low",
+      "outcome": "failed",
+      "reason": "tirion: Offline mode is active (TIRION_OFFLINE=1): only loopback model-runtime connections are permitted; external providers, catalogs, telemetry, updates, web, MCP, hooks, browser, and computer control are blocked.\ntirion: session sess_977931b2c21e3685\ntool: repo_map\ntool: callee_trace, runId\ntool: read_slice, codejanitor/src/integrations/github/index.ts\ncontext: compacted from 3,353 to 2,653 tokens (-20%), 5 items dropped, compaction 1\ntirion: incomplete after 8s, 3 tool calls, 1 file, qwen3.5:2b-q4_K_M, 16,935 input and 154 output tokens, $0.00, session sess_977931b2c21e3685\nwarning: the work stopped before it was finished. The window Ollama loaded this model with, 16,384 tokens, is smaller than the 44,349 tokens Tirion sends with room for a reply even with the conversation folded, raise `num_ctx` to 131072 or more in its Provider profile, in /config provider-profiles\n",
+      "filesModified": []
+    },
+    {
+      "id": "sonar-AaKZloCT48RJgdbJtexs",
+      "source": "sonarqube",
+      "title": "Make sure the \"PATH\" variable only contains fixed, unwriteable directories.",
+      "risk": "high",
+      "outcome": "skipped",
+      "reason": "High risk: type 'VULNERABILITY' requires human security review. Never edited unattended.",
+      "filesModified": []
+    },
+    {
+      "id": "sonar-AaKZloCN48RJgdbJtexl",
+      "source": "sonarqube",
+      "title": "Make sure the \"PATH\" variable only contains fixed, unwriteable directories.",
+      "risk": "high",
+      "outcome": "skipped",
+      "reason": "High risk: type 'VULNERABILITY' requires human security review. Never edited unattended.",
+      "filesModified": []
+    },
+    {
+      "id": "sonar-AaKZloCN48RJgdbJtexm",
+      "source": "sonarqube",
+      "title": "Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.",
+      "risk": "low",
+      "outcome": "skipped",
+      "reason": "Deferred by maxFixes limit for this run.",
+      "filesModified": []
+    },
+    {
+      "id": "sonar-AaKZloCN48RJgdbJtexn",
+      "source": "sonarqube",
+      "title": "Provide a compare function that depends on \"String.localeCompare\", to reliably sort elements alphabetically.",
+      "risk": "low",
+      "outcome": "skipped",
+      "reason": "Deferred by maxFixes limit for this run.",
+      "filesModified": []
+    },
+    {
+      "id": "sonar-AaKZloA448RJgdbJtexk",
+      "source": "sonarqube",
+      "title": "Promises must be awaited, end with a call to .catch, end with a call to .then with a rejection handler or be explicitly marked as ignored with the `void` operator.",
+      "risk": "low",
+      "outcome": "skipped",
+      "reason": "Deferred by maxFixes limit for this run.",
+      "filesModified": []
+    }
+  ],
+  "issuesFixedCount": 0,
+  "filesModified": [],
+  "testsExecuted": [],
+  "sonarQubeGateStatus": "OK",
+  "sonarQubeGateBranch": "main",
+  "sonarQubeGateBranchScoped": false,
+  "pullRequestsCreated": [],
+  "failedTasks": [
+    {
+      "taskId": "sonar-AaKZloC748RJgdbJtex1",
+      "title": "Failed at coding",
+      "reason": "tirion: Offline mode is active (TIRION_OFFLINE=1): only loopback model-runtime connections are permitted; external providers, catalogs, telemetry, updates, web, MCP, hooks, browser, and computer control are blocked.\ntirion: session sess_977931b2c21e3685\ntool: repo_map\ntool: callee_trace, runId\ntool: read_slice, codejanitor/src/integrations/github/index.ts\ncontext: compacted from 3,353 to 2,653 tokens (-20%), 5 items dropped, compaction 1\ntirion: incomplete after 8s, 3 tool calls, 1 file, qwen3.5:2b-q4_K_M, 16,935 input and 154 output tokens, $0.00, session sess_977931b2c21e3685\nwarning: the work stopped before it was finished. The window Ollama loaded this model with, 16,384 tokens, is smaller than the 44,349 tokens Tirion sends with room for a reply even with the conversation folded, raise `num_ctx` to 131072 or more in its Provider profile, in /config provider-profiles\n"
+    }
+  ],
+  "humanInterventionRequired": [
+    {
+      "taskId": "analyst-1",
+      "title": "Human attention: analyst",
+      "reason": "[high] Make sure publicly writable directories are used safely here.: High risk: type 'VULNERABILITY' requires human security review. Never edited unattended."
+    },
+    {
+      "taskId": "analyst-2",
+      "title": "Human attention: analyst",
+      "reason": "[high] Make sure publicly writable directories are used safely here.: High risk: type 'VULNERABILITY' requires human security review. Never edited unattended."
+    },
+    {
+      "taskId": "analyst-3",
+      "title": "Human attention: analyst",
+      "reason": "[high] Make sure publicly writable directories are used safely here.: High risk: type 'VULNERABILITY' requires human security review. Never edited unattended."
+    },
+    {
+      "taskId": "analyst-4",
+      "title": "Human attention: analyst",
+      "reason": "[high] Make sure publicly writable directories are used safely here.: High risk: type 'VULNERABILITY' requires human security review. Never edited unattended."
+    },
+    {
+      "taskId": "analyst-5",
+      "title": "Human attention: analyst",
+      "reason": "[high] Make sure the \"PATH\" variable only contains fixed, unwriteable directories.: High risk: type 'VULNERABILITY' requires human security review. Never edited unattended."
+    },
+    {
+      "taskId": "analyst-6",
+      "title": "Human attention: analyst",
+      "reason": "[high] Make sure the \"PATH\" variable only contains fixed, unwriteable directories.: High risk: type 'VULNERABILITY' requires human security review. Never edited unattended."
+    }
+  ],
+  "tirionAttempts": [
+    {
+      "attempt": 1,
+      "ok": false,
+      "outcome": "failed",
+      "sessionId": "sess_5346551b0f5a92fa",
+      "exitCode": 1,
+      "timedOut": false
+    },
+    {
+      "attempt": 2,
+      "ok": false,
+      "outcome": "failed",
+      "sessionId": "sess_977931b2c21e3685",
+      "exitCode": 1,
+      "timedOut": false
+    }
+  ],
+  "failedOperations": [
+    {
+      "stage": "coding",
+      "reason": "tirion: Offline mode is active (TIRION_OFFLINE=1): only loopback model-runtime connections are permitted; external providers, catalogs, telemetry, updates, web, MCP, hooks, browser, and computer control are blocked.\ntirion: session sess_977931b2c21e3685\ntool: repo_map\ntool: callee_trace, runId\ntool: read_slice, codejanitor/src/integrations/github/index.ts\ncontext: compacted from 3,353 to 2,653 tokens (-20%), 5 items dropped, compaction 1\ntirion: incomplete after 8s, 3 tool calls, 1 file, qwen3.5:2b-q4_K_M, 16,935 input and 154 output tokens, $0.00, session sess_977931b2c21e3685\nwarning: the work stopped before it was finished. The window Ollama loaded this model with, 16,384 tokens, is smaller than the 44,349 tokens Tirion sends with room for a reply even with the conversation folded, raise `num_ctx` to 131072 or more in its Provider profile, in /config provider-profiles\n"
+    }
+  ],
+  "recoveredOperations": [],
+  "recommendations": [
+    "Review failed operations in this report and in the run log before the next cycle.",
+    "Review tasks marked needs_human or skipped with a human maintainer."
+  ],
+  "restarts": 0,
+  "logsPath": "<workspace>/runs/wf-20261222120649-2len3z.jsonl"
+}

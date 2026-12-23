@@ -152,5 +152,1300 @@
       }
     ],
     "reportId": "wf-20261221134358-s6ew4z"
+  },
+  {
+    "id": "wf-20261222100842-n0c4gs",
+    "repositoryId": "mnp210/NightShift",
+    "repositoryFullName": "mnp210/NightShift",
+    "branchName": "reponight/night-shift/wf-20261222100842-n0c4gs",
+    "status": "completed",
+    "config": {
+      "repositoryId": "mnp210/NightShift",
+      "taskTypes": [
+        "bug",
+        "code_smell"
+      ],
+      "maxFixes": 1,
+      "maxDurationMinutes": 60
+    },
+    "startedAt": "2026-12-22T10:08:42.242Z",
+    "finishedAt": "2026-12-22T10:08:45.535Z",
+    "issuesDiscovered": 0,
+    "fixesProposed": 0,
+    "testsPassed": 0,
+    "testsFailed": 0,
+    "pendingPullRequests": 0,
+    "qualityGateStatus": "NOT_CONFIGURED",
+    "checkpoint": {
+      "workflowRunId": "wf-20261222100842-n0c4gs",
+      "phase": "finished",
+      "superstep": 9,
+      "completedNodeIds": [
+        "input",
+        "start",
+        "scout",
+        "analyze",
+        "coding",
+        "testing",
+        "quality",
+        "publish",
+        "report",
+        "output"
+      ],
+      "nextNodeIds": [],
+      "savedAt": "2026-12-22T10:08:45.500Z"
+    },
+    "activities": [
+      {
+        "id": "act-1797934122260-ojlj0a",
+        "runId": "wf-20261222100842-n0c4gs",
+        "timestamp": "2026-12-22T10:08:42.260Z",
+        "agent": "orchestrator",
+        "status": "pending",
+        "message": "Night Shift run created and queued."
+      },
+      {
+        "id": "act-1797934122388-x2nqlm",
+        "runId": "wf-20261222100842-n0c4gs",
+        "timestamp": "2026-12-22T10:08:42.388Z",
+        "agent": "orchestrator",
+        "status": "running",
+        "message": "Start step: validating repository and workspace."
+      },
+      {
+        "id": "act-1797934124547-alfkd1",
+        "runId": "wf-20261222100842-n0c4gs",
+        "timestamp": "2026-12-22T10:08:44.547Z",
+        "agent": "orchestrator",
+        "status": "succeeded",
+        "message": "Isolated branch 'reponight/night-shift/wf-20261222100842-n0c4gs' ready."
+      },
+      {
+        "id": "act-1797934124576-3fschj",
+        "runId": "wf-20261222100842-n0c4gs",
+        "timestamp": "2026-12-22T10:08:44.576Z",
+        "agent": "scout",
+        "status": "running",
+        "message": "Scouting GitHub issues and SonarQube findings (read-only)."
+      },
+      {
+        "id": "act-1797934125240-f6p9ch",
+        "runId": "wf-20261222100842-n0c4gs",
+        "timestamp": "2026-12-22T10:08:45.240Z",
+        "agent": "scout",
+        "status": "succeeded",
+        "message": "Discovered 0 item(s) (0 GitHub, 0 SonarQube)."
+      },
+      {
+        "id": "act-1797934125270-mhqvgs",
+        "runId": "wf-20261222100842-n0c4gs",
+        "timestamp": "2026-12-22T10:08:45.270Z",
+        "agent": "analyst",
+        "status": "running",
+        "message": "Classifying discovered issues by risk."
+      },
+      {
+        "id": "act-1797934125290-bqkkey",
+        "runId": "wf-20261222100842-n0c4gs",
+        "timestamp": "2026-12-22T10:08:45.290Z",
+        "agent": "analyst",
+        "status": "succeeded",
+        "message": "Accepted 0, rejected 0. Active task: none."
+      },
+      {
+        "id": "act-1797934125372-ccpe5r",
+        "runId": "wf-20261222100842-n0c4gs",
+        "timestamp": "2026-12-22T10:08:45.372Z",
+        "agent": "quality",
+        "status": "running",
+        "message": "Checking SonarQube Cloud quality gate."
+      },
+      {
+        "id": "act-1797934125373-zsnh96",
+        "runId": "wf-20261222100842-n0c4gs",
+        "timestamp": "2026-12-22T10:08:45.373Z",
+        "agent": "quality",
+        "status": "failed",
+        "message": "Quality gate: NOT_CONFIGURED."
+      },
+      {
+        "id": "act-1797934125402-pm73tr",
+        "runId": "wf-20261222100842-n0c4gs",
+        "timestamp": "2026-12-22T10:08:45.402Z",
+        "agent": "orchestrator",
+        "status": "skipped",
+        "message": "Publish blocked: no active task; coding did not complete cleanly; tests did not pass; quality gate is NOT_CONFIGURED; no changed files."
+      },
+      {
+        "id": "act-1797934125444-lkqrjv",
+        "runId": "wf-20261222100842-n0c4gs",
+        "timestamp": "2026-12-22T10:08:45.444Z",
+        "agent": "reporter",
+        "status": "running",
+        "message": "Writing the morning report."
+      },
+      {
+        "id": "act-1797934125448-m0wok1",
+        "runId": "wf-20261222100842-n0c4gs",
+        "timestamp": "2026-12-22T10:08:45.448Z",
+        "agent": "reporter",
+        "status": "succeeded",
+        "message": "Morning report generated: wf-20261222100842-n0c4gs."
+      },
+      {
+        "id": "act-1797934125538-7eikeu",
+        "runId": "wf-20261222100842-n0c4gs",
+        "timestamp": "2026-12-22T10:08:45.538Z",
+        "agent": "orchestrator",
+        "status": "succeeded",
+        "message": "Night Shift run completed.",
+        "details": {
+          "status": "completed",
+          "reportId": "wf-20261222100842-n0c4gs"
+        }
+      }
+    ],
+    "reportId": "wf-20261222100842-n0c4gs"
+  },
+  {
+    "id": "wf-20261222100936-mfz68c",
+    "repositoryId": "mnp210/NightShift",
+    "repositoryFullName": "mnp210/NightShift",
+    "branchName": "reponight/night-shift/wf-20261222100936-mfz68c",
+    "status": "completed",
+    "config": {
+      "repositoryId": "mnp210/NightShift",
+      "taskTypes": [
+        "bug",
+        "code_smell"
+      ],
+      "maxFixes": 1,
+      "maxDurationMinutes": 60
+    },
+    "startedAt": "2026-12-22T10:09:36.293Z",
+    "finishedAt": "2026-12-22T10:09:38.029Z",
+    "issuesDiscovered": 0,
+    "fixesProposed": 0,
+    "testsPassed": 0,
+    "testsFailed": 0,
+    "pendingPullRequests": 0,
+    "qualityGateStatus": "NOT_CONFIGURED",
+    "checkpoint": {
+      "workflowRunId": "wf-20261222100936-mfz68c",
+      "phase": "finished",
+      "superstep": 9,
+      "completedNodeIds": [
+        "input",
+        "start",
+        "scout",
+        "analyze",
+        "coding",
+        "testing",
+        "quality",
+        "publish",
+        "report",
+        "output"
+      ],
+      "nextNodeIds": [],
+      "savedAt": "2026-12-22T10:09:37.985Z"
+    },
+    "activities": [
+      {
+        "id": "act-1797934176295-mzcle9",
+        "runId": "wf-20261222100936-mfz68c",
+        "timestamp": "2026-12-22T10:09:36.295Z",
+        "agent": "orchestrator",
+        "status": "pending",
+        "message": "Night Shift run created and queued."
+      },
+      {
+        "id": "act-1797934176412-39qaxa",
+        "runId": "wf-20261222100936-mfz68c",
+        "timestamp": "2026-12-22T10:09:36.412Z",
+        "agent": "orchestrator",
+        "status": "running",
+        "message": "Start step: validating repository and workspace."
+      },
+      {
+        "id": "act-1797934177047-6hczfh",
+        "runId": "wf-20261222100936-mfz68c",
+        "timestamp": "2026-12-22T10:09:37.047Z",
+        "agent": "orchestrator",
+        "status": "succeeded",
+        "message": "Isolated branch 'reponight/night-shift/wf-20261222100936-mfz68c' ready."
+      },
+      {
+        "id": "act-1797934177072-xaf0iz",
+        "runId": "wf-20261222100936-mfz68c",
+        "timestamp": "2026-12-22T10:09:37.072Z",
+        "agent": "scout",
+        "status": "running",
+        "message": "Scouting GitHub issues and SonarQube findings (read-only)."
+      },
+      {
+        "id": "act-1797934177748-woz2xs",
+        "runId": "wf-20261222100936-mfz68c",
+        "timestamp": "2026-12-22T10:09:37.748Z",
+        "agent": "scout",
+        "status": "succeeded",
+        "message": "Discovered 0 item(s) (0 GitHub, 0 SonarQube)."
+      },
+      {
+        "id": "act-1797934177774-e3lq25",
+        "runId": "wf-20261222100936-mfz68c",
+        "timestamp": "2026-12-22T10:09:37.774Z",
+        "agent": "analyst",
+        "status": "running",
+        "message": "Classifying discovered issues by risk."
+      },
+      {
+        "id": "act-1797934177775-wy7k73",
+        "runId": "wf-20261222100936-mfz68c",
+        "timestamp": "2026-12-22T10:09:37.775Z",
+        "agent": "analyst",
+        "status": "succeeded",
+        "message": "Accepted 0, rejected 0. Active task: none."
+      },
+      {
+        "id": "act-1797934177866-rstizi",
+        "runId": "wf-20261222100936-mfz68c",
+        "timestamp": "2026-12-22T10:09:37.866Z",
+        "agent": "quality",
+        "status": "running",
+        "message": "Checking SonarQube Cloud quality gate."
+      },
+      {
+        "id": "act-1797934177867-xbti5u",
+        "runId": "wf-20261222100936-mfz68c",
+        "timestamp": "2026-12-22T10:09:37.867Z",
+        "agent": "quality",
+        "status": "failed",
+        "message": "Quality gate: NOT_CONFIGURED."
+      },
+      {
+        "id": "act-1797934177895-v9038n",
+        "runId": "wf-20261222100936-mfz68c",
+        "timestamp": "2026-12-22T10:09:37.895Z",
+        "agent": "orchestrator",
+        "status": "skipped",
+        "message": "Publish blocked: no active task; coding did not complete cleanly; tests did not pass; quality gate is NOT_CONFIGURED; no changed files."
+      },
+      {
+        "id": "act-1797934177924-tl34ud",
+        "runId": "wf-20261222100936-mfz68c",
+        "timestamp": "2026-12-22T10:09:37.924Z",
+        "agent": "reporter",
+        "status": "running",
+        "message": "Writing the morning report."
+      },
+      {
+        "id": "act-1797934177927-vokd6k",
+        "runId": "wf-20261222100936-mfz68c",
+        "timestamp": "2026-12-22T10:09:37.927Z",
+        "agent": "reporter",
+        "status": "succeeded",
+        "message": "Morning report generated: wf-20261222100936-mfz68c."
+      },
+      {
+        "id": "act-1797934178034-s5bdzm",
+        "runId": "wf-20261222100936-mfz68c",
+        "timestamp": "2026-12-22T10:09:38.034Z",
+        "agent": "orchestrator",
+        "status": "succeeded",
+        "message": "Night Shift run completed.",
+        "details": {
+          "status": "completed",
+          "reportId": "wf-20261222100936-mfz68c"
+        }
+      }
+    ],
+    "reportId": "wf-20261222100936-mfz68c"
+  },
+  {
+    "id": "wf-20261222101109-slglj0",
+    "repositoryId": "mnp210/NightShift",
+    "repositoryFullName": "mnp210/NightShift",
+    "branchName": "reponight/night-shift/wf-20261222101109-slglj0",
+    "status": "completed",
+    "config": {
+      "repositoryId": "mnp210/NightShift",
+      "taskTypes": [
+        "bug",
+        "code_smell"
+      ],
+      "maxFixes": 1,
+      "maxDurationMinutes": 60
+    },
+    "startedAt": "2026-12-22T10:11:09.036Z",
+    "finishedAt": "2026-12-22T10:11:11.367Z",
+    "issuesDiscovered": 0,
+    "fixesProposed": 0,
+    "testsPassed": 0,
+    "testsFailed": 0,
+    "pendingPullRequests": 0,
+    "qualityGateStatus": "NONE",
+    "checkpoint": {
+      "workflowRunId": "wf-20261222101109-slglj0",
+      "phase": "finished",
+      "superstep": 9,
+      "completedNodeIds": [
+        "input",
+        "start",
+        "scout",
+        "analyze",
+        "coding",
+        "testing",
+        "quality",
+        "publish",
+        "report",
+        "output"
+      ],
+      "nextNodeIds": [],
+      "savedAt": "2026-12-22T10:11:11.321Z"
+    },
+    "activities": [
+      {
+        "id": "act-1797934269043-5yvrtr",
+        "runId": "wf-20261222101109-slglj0",
+        "timestamp": "2026-12-22T10:11:09.043Z",
+        "agent": "orchestrator",
+        "status": "pending",
+        "message": "Night Shift run created and queued."
+      },
+      {
+        "id": "act-1797934269150-lxpefi",
+        "runId": "wf-20261222101109-slglj0",
+        "timestamp": "2026-12-22T10:11:09.150Z",
+        "agent": "orchestrator",
+        "status": "running",
+        "message": "Start step: validating repository and workspace."
+      },
+      {
+        "id": "act-1797934269912-h156lu",
+        "runId": "wf-20261222101109-slglj0",
+        "timestamp": "2026-12-22T10:11:09.912Z",
+        "agent": "orchestrator",
+        "status": "succeeded",
+        "message": "Isolated branch 'reponight/night-shift/wf-20261222101109-slglj0' ready."
+      },
+      {
+        "id": "act-1797934269948-kb3vyy",
+        "runId": "wf-20261222101109-slglj0",
+        "timestamp": "2026-12-22T10:11:09.948Z",
+        "agent": "scout",
+        "status": "running",
+        "message": "Scouting GitHub issues and SonarQube findings (read-only)."
+      },
+      {
+        "id": "act-1797934270812-c765ja",
+        "runId": "wf-20261222101109-slglj0",
+        "timestamp": "2026-12-22T10:11:10.812Z",
+        "agent": "scout",
+        "status": "succeeded",
+        "message": "Discovered 0 item(s) (0 GitHub, 0 SonarQube)."
+      },
+      {
+        "id": "act-1797934270839-rxye4m",
+        "runId": "wf-20261222101109-slglj0",
+        "timestamp": "2026-12-22T10:11:10.839Z",
+        "agent": "analyst",
+        "status": "running",
+        "message": "Classifying discovered issues by risk."
+      },
+      {
+        "id": "act-1797934270840-26i9a3",
+        "runId": "wf-20261222101109-slglj0",
+        "timestamp": "2026-12-22T10:11:10.840Z",
+        "agent": "analyst",
+        "status": "succeeded",
+        "message": "Accepted 0, rejected 0. Active task: none."
+      },
+      {
+        "id": "act-1797934270975-yvl55z",
+        "runId": "wf-20261222101109-slglj0",
+        "timestamp": "2026-12-22T10:11:10.975Z",
+        "agent": "quality",
+        "status": "running",
+        "message": "Checking SonarQube Cloud quality gate."
+      },
+      {
+        "id": "act-1797934271155-nd8fbi",
+        "runId": "wf-20261222101109-slglj0",
+        "timestamp": "2026-12-22T10:11:11.155Z",
+        "agent": "quality",
+        "status": "failed",
+        "message": "Quality gate: NONE."
+      },
+      {
+        "id": "act-1797934271207-u8uwbl",
+        "runId": "wf-20261222101109-slglj0",
+        "timestamp": "2026-12-22T10:11:11.207Z",
+        "agent": "orchestrator",
+        "status": "skipped",
+        "message": "Publish blocked: no active task; coding did not complete cleanly; tests did not pass; quality gate is NONE; no changed files."
+      },
+      {
+        "id": "act-1797934271254-j0zgur",
+        "runId": "wf-20261222101109-slglj0",
+        "timestamp": "2026-12-22T10:11:11.254Z",
+        "agent": "reporter",
+        "status": "running",
+        "message": "Writing the morning report."
+      },
+      {
+        "id": "act-1797934271260-94k7a3",
+        "runId": "wf-20261222101109-slglj0",
+        "timestamp": "2026-12-22T10:11:11.260Z",
+        "agent": "reporter",
+        "status": "succeeded",
+        "message": "Morning report generated: wf-20261222101109-slglj0."
+      },
+      {
+        "id": "act-1797934271373-k53td4",
+        "runId": "wf-20261222101109-slglj0",
+        "timestamp": "2026-12-22T10:11:11.373Z",
+        "agent": "orchestrator",
+        "status": "succeeded",
+        "message": "Night Shift run completed.",
+        "details": {
+          "status": "completed",
+          "reportId": "wf-20261222101109-slglj0"
+        }
+      }
+    ],
+    "reportId": "wf-20261222101109-slglj0"
+  },
+  {
+    "id": "wf-20261222102514-zxtzng",
+    "repositoryId": "mnp210/RepoNight-Validation",
+    "repositoryFullName": "mnp210/RepoNight-Validation",
+    "branchName": "reponight/night-shift/wf-20261222102514-zxtzng",
+    "status": "completed",
+    "config": {
+      "repositoryId": "mnp210/RepoNight-Validation",
+      "taskTypes": [
+        "bug"
+      ],
+      "maxFixes": 1,
+      "maxDurationMinutes": 60
+    },
+    "startedAt": "2026-12-22T10:25:14.086Z",
+    "finishedAt": "2026-12-22T10:25:17.408Z",
+    "issuesDiscovered": 1,
+    "fixesProposed": 0,
+    "testsPassed": 0,
+    "testsFailed": 0,
+    "pendingPullRequests": 0,
+    "qualityGateStatus": "NONE",
+    "checkpoint": {
+      "workflowRunId": "wf-20261222102514-zxtzng",
+      "phase": "finished",
+      "superstep": 9,
+      "completedNodeIds": [
+        "input",
+        "start",
+        "scout",
+        "analyze",
+        "coding",
+        "testing",
+        "quality",
+        "publish",
+        "report",
+        "output"
+      ],
+      "nextNodeIds": [],
+      "savedAt": "2026-12-22T10:25:17.338Z"
+    },
+    "activities": [
+      {
+        "id": "act-1797935114100-95eg59",
+        "runId": "wf-20261222102514-zxtzng",
+        "timestamp": "2026-12-22T10:25:14.101Z",
+        "agent": "orchestrator",
+        "status": "pending",
+        "message": "Night Shift run created and queued."
+      },
+      {
+        "id": "act-1797935114207-l2fu9m",
+        "runId": "wf-20261222102514-zxtzng",
+        "timestamp": "2026-12-22T10:25:14.207Z",
+        "agent": "orchestrator",
+        "status": "running",
+        "message": "Start step: validating repository and workspace."
+      },
+      {
+        "id": "act-1797935116097-219rvg",
+        "runId": "wf-20261222102514-zxtzng",
+        "timestamp": "2026-12-22T10:25:16.097Z",
+        "agent": "orchestrator",
+        "status": "succeeded",
+        "message": "Isolated branch 'reponight/night-shift/wf-20261222102514-zxtzng' ready."
+      },
+      {
+        "id": "act-1797935116132-ncekw4",
+        "runId": "wf-20261222102514-zxtzng",
+        "timestamp": "2026-12-22T10:25:16.132Z",
+        "agent": "scout",
+        "status": "running",
+        "message": "Scouting GitHub issues and SonarQube findings (read-only)."
+      },
+      {
+        "id": "act-1797935116828-d07g3g",
+        "runId": "wf-20261222102514-zxtzng",
+        "timestamp": "2026-12-22T10:25:16.828Z",
+        "agent": "scout",
+        "status": "succeeded",
+        "message": "Discovered 1 item(s) (1 GitHub, 0 SonarQube)."
+      },
+      {
+        "id": "act-1797935116850-jlc6rw",
+        "runId": "wf-20261222102514-zxtzng",
+        "timestamp": "2026-12-22T10:25:16.850Z",
+        "agent": "analyst",
+        "status": "running",
+        "message": "Classifying discovered issues by risk."
+      },
+      {
+        "id": "act-1797935116865-kaaejf",
+        "runId": "wf-20261222102514-zxtzng",
+        "timestamp": "2026-12-22T10:25:16.865Z",
+        "agent": "analyst",
+        "status": "succeeded",
+        "message": "Accepted 0, rejected 1. Active task: none."
+      },
+      {
+        "id": "act-1797935116979-w65335",
+        "runId": "wf-20261222102514-zxtzng",
+        "timestamp": "2026-12-22T10:25:16.979Z",
+        "agent": "quality",
+        "status": "running",
+        "message": "Checking SonarQube Cloud quality gate."
+      },
+      {
+        "id": "act-1797935117179-k2za72",
+        "runId": "wf-20261222102514-zxtzng",
+        "timestamp": "2026-12-22T10:25:17.179Z",
+        "agent": "quality",
+        "status": "failed",
+        "message": "Quality gate: NONE."
+      },
+      {
+        "id": "act-1797935117215-utzx95",
+        "runId": "wf-20261222102514-zxtzng",
+        "timestamp": "2026-12-22T10:25:17.215Z",
+        "agent": "orchestrator",
+        "status": "skipped",
+        "message": "Publish blocked: no active task; coding did not complete cleanly; tests did not pass; quality gate is NONE; no changed files."
+      },
+      {
+        "id": "act-1797935117256-sw66rn",
+        "runId": "wf-20261222102514-zxtzng",
+        "timestamp": "2026-12-22T10:25:17.256Z",
+        "agent": "reporter",
+        "status": "running",
+        "message": "Writing the morning report."
+      },
+      {
+        "id": "act-1797935117259-ih741z",
+        "runId": "wf-20261222102514-zxtzng",
+        "timestamp": "2026-12-22T10:25:17.259Z",
+        "agent": "reporter",
+        "status": "succeeded",
+        "message": "Morning report generated: wf-20261222102514-zxtzng."
+      },
+      {
+        "id": "act-1797935117413-cudwas",
+        "runId": "wf-20261222102514-zxtzng",
+        "timestamp": "2026-12-22T10:25:17.413Z",
+        "agent": "orchestrator",
+        "status": "succeeded",
+        "message": "Night Shift run completed.",
+        "details": {
+          "status": "completed",
+          "reportId": "wf-20261222102514-zxtzng"
+        }
+      }
+    ],
+    "reportId": "wf-20261222102514-zxtzng"
+  },
+  {
+    "id": "wf-20261222112023-cnyrzv",
+    "repositoryId": "mnp210/NightShift",
+    "repositoryFullName": "mnp210/NightShift",
+    "branchName": "reponight/night-shift/wf-20261222112023-cnyrzv",
+    "status": "completed",
+    "config": {
+      "repositoryId": "mnp210/NightShift",
+      "taskTypes": [
+        "bug",
+        "code_smell"
+      ],
+      "maxFixes": 1,
+      "maxDurationMinutes": 60
+    },
+    "startedAt": "2026-12-22T11:20:23.005Z",
+    "finishedAt": "2026-12-22T11:20:27.341Z",
+    "issuesDiscovered": 0,
+    "fixesProposed": 0,
+    "testsPassed": 0,
+    "testsFailed": 0,
+    "pendingPullRequests": 0,
+    "qualityGateStatus": "NONE",
+    "checkpoint": {
+      "workflowRunId": "wf-20261222112023-cnyrzv",
+      "phase": "finished",
+      "superstep": 9,
+      "completedNodeIds": [
+        "input",
+        "start",
+        "scout",
+        "analyze",
+        "coding",
+        "testing",
+        "quality",
+        "publish",
+        "report",
+        "output"
+      ],
+      "nextNodeIds": [],
+      "savedAt": "2026-12-22T11:20:27.288Z"
+    },
+    "activities": [
+      {
+        "id": "act-1797938423007-l659bj",
+        "runId": "wf-20261222112023-cnyrzv",
+        "timestamp": "2026-12-22T11:20:23.007Z",
+        "agent": "orchestrator",
+        "status": "pending",
+        "message": "Night Shift run created and queued."
+      },
+      {
+        "id": "act-1797938423110-j26923",
+        "runId": "wf-20261222112023-cnyrzv",
+        "timestamp": "2026-12-22T11:20:23.110Z",
+        "agent": "orchestrator",
+        "status": "running",
+        "message": "Start step: validating repository and workspace."
+      },
+      {
+        "id": "act-1797938425940-ftmg3z",
+        "runId": "wf-20261222112023-cnyrzv",
+        "timestamp": "2026-12-22T11:20:25.940Z",
+        "agent": "orchestrator",
+        "status": "succeeded",
+        "message": "Isolated branch 'reponight/night-shift/wf-20261222112023-cnyrzv' ready."
+      },
+      {
+        "id": "act-1797938425973-1ymame",
+        "runId": "wf-20261222112023-cnyrzv",
+        "timestamp": "2026-12-22T11:20:25.973Z",
+        "agent": "scout",
+        "status": "running",
+        "message": "Scouting GitHub issues and SonarQube findings (read-only)."
+      },
+      {
+        "id": "act-1797938426830-vub2ao",
+        "runId": "wf-20261222112023-cnyrzv",
+        "timestamp": "2026-12-22T11:20:26.830Z",
+        "agent": "scout",
+        "status": "succeeded",
+        "message": "Discovered 0 item(s) (0 GitHub, 0 SonarQube)."
+      },
+      {
+        "id": "act-1797938426881-1qs795",
+        "runId": "wf-20261222112023-cnyrzv",
+        "timestamp": "2026-12-22T11:20:26.881Z",
+        "agent": "analyst",
+        "status": "running",
+        "message": "Classifying discovered issues by risk."
+      },
+      {
+        "id": "act-1797938426885-itso1d",
+        "runId": "wf-20261222112023-cnyrzv",
+        "timestamp": "2026-12-22T11:20:26.885Z",
+        "agent": "analyst",
+        "status": "succeeded",
+        "message": "Accepted 0, rejected 0. Active task: none."
+      },
+      {
+        "id": "act-1797938426994-0pjk1p",
+        "runId": "wf-20261222112023-cnyrzv",
+        "timestamp": "2026-12-22T11:20:26.994Z",
+        "agent": "quality",
+        "status": "running",
+        "message": "Checking SonarQube Cloud quality gate."
+      },
+      {
+        "id": "act-1797938427169-hssq9r",
+        "runId": "wf-20261222112023-cnyrzv",
+        "timestamp": "2026-12-22T11:20:27.169Z",
+        "agent": "quality",
+        "status": "failed",
+        "message": "Quality gate: NONE."
+      },
+      {
+        "id": "act-1797938427197-2696vn",
+        "runId": "wf-20261222112023-cnyrzv",
+        "timestamp": "2026-12-22T11:20:27.197Z",
+        "agent": "orchestrator",
+        "status": "skipped",
+        "message": "Publish blocked: no active task; coding did not complete cleanly; tests did not pass; quality gate is NONE; no changed files."
+      },
+      {
+        "id": "act-1797938427219-paxjop",
+        "runId": "wf-20261222112023-cnyrzv",
+        "timestamp": "2026-12-22T11:20:27.219Z",
+        "agent": "reporter",
+        "status": "running",
+        "message": "Writing the morning report."
+      },
+      {
+        "id": "act-1797938427225-y9czwf",
+        "runId": "wf-20261222112023-cnyrzv",
+        "timestamp": "2026-12-22T11:20:27.225Z",
+        "agent": "reporter",
+        "status": "succeeded",
+        "message": "Morning report generated: wf-20261222112023-cnyrzv."
+      },
+      {
+        "id": "act-1797938427347-q5s5fa",
+        "runId": "wf-20261222112023-cnyrzv",
+        "timestamp": "2026-12-22T11:20:27.347Z",
+        "agent": "orchestrator",
+        "status": "succeeded",
+        "message": "Night Shift run completed.",
+        "details": {
+          "status": "completed",
+          "reportId": "wf-20261222112023-cnyrzv"
+        }
+      }
+    ],
+    "reportId": "wf-20261222112023-cnyrzv"
+  },
+  {
+    "id": "wf-20261222112903-pupl58",
+    "repositoryId": "mnp210/NightShift",
+    "repositoryFullName": "mnp210/NightShift",
+    "branchName": "reponight/night-shift/wf-20261222112903-pupl58",
+    "status": "completed",
+    "config": {
+      "repositoryId": "mnp210/NightShift",
+      "taskTypes": [
+        "bug",
+        "code_smell"
+      ],
+      "maxFixes": 1,
+      "maxDurationMinutes": 60
+    },
+    "startedAt": "2026-12-22T11:29:03.065Z",
+    "finishedAt": "2026-12-22T11:32:35.601Z",
+    "issuesDiscovered": 18,
+    "fixesProposed": 1,
+    "testsPassed": 3,
+    "testsFailed": 1,
+    "pendingPullRequests": 0,
+    "qualityGateStatus": "NONE",
+    "checkpoint": {
+      "workflowRunId": "wf-20261222112903-pupl58",
+      "phase": "finished",
+      "superstep": 9,
+      "completedNodeIds": [
+        "input",
+        "start",
+        "scout",
+        "analyze",
+        "coding",
+        "testing",
+        "quality",
+        "publish",
+        "report",
+        "output"
+      ],
+      "nextNodeIds": [],
+      "savedAt": "2026-12-22T11:32:35.549Z"
+    },
+    "activities": [
+      {
+        "id": "act-1797938943067-f8uif2",
+        "runId": "wf-20261222112903-pupl58",
+        "timestamp": "2026-12-22T11:29:03.067Z",
+        "agent": "orchestrator",
+        "status": "pending",
+        "message": "Night Shift run created and queued."
+      },
+      {
+        "id": "act-1797938943187-xude5u",
+        "runId": "wf-20261222112903-pupl58",
+        "timestamp": "2026-12-22T11:29:03.187Z",
+        "agent": "orchestrator",
+        "status": "running",
+        "message": "Start step: validating repository and workspace."
+      },
+      {
+        "id": "act-1797938943837-wpal6a",
+        "runId": "wf-20261222112903-pupl58",
+        "timestamp": "2026-12-22T11:29:03.837Z",
+        "agent": "orchestrator",
+        "status": "succeeded",
+        "message": "Isolated branch 'reponight/night-shift/wf-20261222112903-pupl58' ready."
+      },
+      {
+        "id": "act-1797938943869-tuf52j",
+        "runId": "wf-20261222112903-pupl58",
+        "timestamp": "2026-12-22T11:29:03.869Z",
+        "agent": "scout",
+        "status": "running",
+        "message": "Scouting GitHub issues and SonarQube findings (read-only)."
+      },
+      {
+        "id": "act-1797938945226-3aodd3",
+        "runId": "wf-20261222112903-pupl58",
+        "timestamp": "2026-12-22T11:29:05.226Z",
+        "agent": "scout",
+        "status": "succeeded",
+        "message": "Discovered 18 item(s) (0 GitHub, 18 SonarQube)."
+      },
+      {
+        "id": "act-1797938945256-2r7eto",
+        "runId": "wf-20261222112903-pupl58",
+        "timestamp": "2026-12-22T11:29:05.256Z",
+        "agent": "analyst",
+        "status": "running",
+        "message": "Classifying discovered issues by risk."
+      },
+      {
+        "id": "act-1797938945260-ufqdu3",
+        "runId": "wf-20261222112903-pupl58",
+        "timestamp": "2026-12-22T11:29:05.260Z",
+        "agent": "analyst",
+        "status": "succeeded",
+        "message": "Accepted 1, rejected 17. Active task: sonar-AaKZloC748RJgdbJtex1."
+      },
+      {
+        "id": "act-1797938945299-v57tqd",
+        "runId": "wf-20261222112903-pupl58",
+        "timestamp": "2026-12-22T11:29:05.299Z",
+        "agent": "coding",
+        "status": "running",
+        "message": "Invoking Tirion CLI for sonar-AaKZloC748RJgdbJtex1."
+      },
+      {
+        "id": "act-1797938995214-373pv5",
+        "runId": "wf-20261222112903-pupl58",
+        "timestamp": "2026-12-22T11:29:55.214Z",
+        "agent": "coding",
+        "status": "succeeded",
+        "message": "Tirion completed (session sess_a84cdff5dac3627c)."
+      },
+      {
+        "id": "act-1797938995258-osrs33",
+        "runId": "wf-20261222112903-pupl58",
+        "timestamp": "2026-12-22T11:29:55.258Z",
+        "agent": "testing",
+        "status": "running",
+        "message": "Running repository tests and changed-file checks."
+      },
+      {
+        "id": "act-1797939154966-vgx1b9",
+        "runId": "wf-20261222112903-pupl58",
+        "timestamp": "2026-12-22T11:32:34.966Z",
+        "agent": "testing",
+        "status": "failed",
+        "message": "Tests rejected the change: No modified or added files found.; Check 'npm test' failed with exit code 1.."
+      },
+      {
+        "id": "act-1797939154998-p3rsub",
+        "runId": "wf-20261222112903-pupl58",
+        "timestamp": "2026-12-22T11:32:34.998Z",
+        "agent": "quality",
+        "status": "running",
+        "message": "Checking SonarQube Cloud quality gate."
+      },
+      {
+        "id": "act-1797939155398-lirfhd",
+        "runId": "wf-20261222112903-pupl58",
+        "timestamp": "2026-12-22T11:32:35.398Z",
+        "agent": "quality",
+        "status": "failed",
+        "message": "Quality gate: NONE."
+      },
+      {
+        "id": "act-1797939155434-yy7hq1",
+        "runId": "wf-20261222112903-pupl58",
+        "timestamp": "2026-12-22T11:32:35.434Z",
+        "agent": "orchestrator",
+        "status": "skipped",
+        "message": "Publish blocked: tests did not pass; quality gate is NONE; no changed files."
+      },
+      {
+        "id": "act-1797939155474-0tx30f",
+        "runId": "wf-20261222112903-pupl58",
+        "timestamp": "2026-12-22T11:32:35.474Z",
+        "agent": "reporter",
+        "status": "running",
+        "message": "Writing the morning report."
+      },
+      {
+        "id": "act-1797939155480-uwy929",
+        "runId": "wf-20261222112903-pupl58",
+        "timestamp": "2026-12-22T11:32:35.480Z",
+        "agent": "reporter",
+        "status": "succeeded",
+        "message": "Morning report generated: wf-20261222112903-pupl58."
+      },
+      {
+        "id": "act-1797939155606-i3g4pp",
+        "runId": "wf-20261222112903-pupl58",
+        "timestamp": "2026-12-22T11:32:35.606Z",
+        "agent": "orchestrator",
+        "status": "succeeded",
+        "message": "Night Shift run completed.",
+        "details": {
+          "status": "completed",
+          "reportId": "wf-20261222112903-pupl58"
+        }
+      }
+    ],
+    "reportId": "wf-20261222112903-pupl58"
+  },
+  {
+    "id": "wf-20261222120649-2len3z",
+    "repositoryId": "mnp210/NightShift",
+    "repositoryFullName": "mnp210/NightShift",
+    "branchName": "reponight/night-shift/wf-20261222120649-2len3z",
+    "status": "completed",
+    "config": {
+      "repositoryId": "mnp210/NightShift",
+      "taskTypes": [
+        "bug",
+        "code_smell"
+      ],
+      "maxFixes": 1,
+      "maxDurationMinutes": 60
+    },
+    "startedAt": "2026-12-22T12:06:49.613Z",
+    "finishedAt": "2026-12-22T12:07:23.322Z",
+    "issuesDiscovered": 18,
+    "fixesProposed": 1,
+    "testsPassed": 0,
+    "testsFailed": 0,
+    "pendingPullRequests": 0,
+    "qualityGateStatus": "OK",
+    "checkpoint": {
+      "workflowRunId": "wf-20261222120649-2len3z",
+      "phase": "finished",
+      "superstep": 9,
+      "completedNodeIds": [
+        "input",
+        "start",
+        "scout",
+        "analyze",
+        "coding",
+        "testing",
+        "quality",
+        "publish",
+        "report",
+        "output"
+      ],
+      "nextNodeIds": [],
+      "savedAt": "2026-12-22T12:07:23.271Z"
+    },
+    "activities": [
+      {
+        "id": "act-1797941209617-5zxvnq",
+        "runId": "wf-20261222120649-2len3z",
+        "timestamp": "2026-12-22T12:06:49.617Z",
+        "agent": "orchestrator",
+        "status": "pending",
+        "message": "Night Shift run created and queued."
+      },
+      {
+        "id": "act-1797941209705-b3kecl",
+        "runId": "wf-20261222120649-2len3z",
+        "timestamp": "2026-12-22T12:06:49.705Z",
+        "agent": "orchestrator",
+        "status": "running",
+        "message": "Start step: validating repository and workspace."
+      },
+      {
+        "id": "act-1797941210090-m4keyj",
+        "runId": "wf-20261222120649-2len3z",
+        "timestamp": "2026-12-22T12:06:50.090Z",
+        "agent": "orchestrator",
+        "status": "succeeded",
+        "message": "Isolated branch 'reponight/night-shift/wf-20261222120649-2len3z' ready."
+      },
+      {
+        "id": "act-1797941210111-g0rhec",
+        "runId": "wf-20261222120649-2len3z",
+        "timestamp": "2026-12-22T12:06:50.111Z",
+        "agent": "scout",
+        "status": "running",
+        "message": "Scouting GitHub issues and SonarQube findings (read-only)."
+      },
+      {
+        "id": "act-1797941211253-n4dywo",
+        "runId": "wf-20261222120649-2len3z",
+        "timestamp": "2026-12-22T12:06:51.253Z",
+        "agent": "scout",
+        "status": "succeeded",
+        "message": "Discovered 18 item(s) (0 GitHub, 18 SonarQube)."
+      },
+      {
+        "id": "act-1797941211270-z0xs69",
+        "runId": "wf-20261222120649-2len3z",
+        "timestamp": "2026-12-22T12:06:51.270Z",
+        "agent": "analyst",
+        "status": "running",
+        "message": "Classifying discovered issues by risk."
+      },
+      {
+        "id": "act-1797941211273-05pz19",
+        "runId": "wf-20261222120649-2len3z",
+        "timestamp": "2026-12-22T12:06:51.273Z",
+        "agent": "analyst",
+        "status": "succeeded",
+        "message": "Accepted 1, rejected 17. Active task: sonar-AaKZloC748RJgdbJtex1."
+      },
+      {
+        "id": "act-1797941211294-t547rm",
+        "runId": "wf-20261222120649-2len3z",
+        "timestamp": "2026-12-22T12:06:51.294Z",
+        "agent": "coding",
+        "status": "running",
+        "message": "Invoking Tirion CLI for sonar-AaKZloC748RJgdbJtex1."
+      },
+      {
+        "id": "act-1797941242795-snj6mi",
+        "runId": "wf-20261222120649-2len3z",
+        "timestamp": "2026-12-22T12:07:22.795Z",
+        "agent": "coding",
+        "status": "failed",
+        "message": "Tirion did not complete: tirion: Offline mode is active (TIRION_OFFLINE=1): only loopback model-runtime connections are permitted; external providers, catalogs, telemetry, updates, web, MCP, hooks, browser, and computer control are blocked.\ntirion: session sess_977931b2c21e3685\ntool: repo_map\ntool: callee_trace, runId\ntool: read_slice, codejanitor/src/integrations/github/index.ts\ncontext: compacted from 3,353 to 2,653 tokens (-20%), 5 items dropped, compaction 1\ntirion: incomplete after 8s, 3 tool calls, 1 file, qwen3.5:2b-q4_K_M, 16,935 input and 154 output tokens, $0.00, session sess_977931b2c21e3685\nwarning: the work stopped before it was finished. The window Ollama loaded this model with, 16,384 tokens, is smaller than the 44,349 tokens Tirion sends with room for a reply even with the conversation folded, raise `num_ctx` to 131072 or more in its Provider profile, in /config provider-profiles\n."
+      },
+      {
+        "id": "act-1797941242861-on8w8x",
+        "runId": "wf-20261222120649-2len3z",
+        "timestamp": "2026-12-22T12:07:22.861Z",
+        "agent": "quality",
+        "status": "running",
+        "message": "Checking SonarQube Cloud quality gate."
+      },
+      {
+        "id": "act-1797941243152-r4lv29",
+        "runId": "wf-20261222120649-2len3z",
+        "timestamp": "2026-12-22T12:07:23.152Z",
+        "agent": "quality",
+        "status": "succeeded",
+        "message": "Quality gate: OK."
+      },
+      {
+        "id": "act-1797941243179-zay5wc",
+        "runId": "wf-20261222120649-2len3z",
+        "timestamp": "2026-12-22T12:07:23.179Z",
+        "agent": "orchestrator",
+        "status": "skipped",
+        "message": "Publish blocked: coding did not complete cleanly; tests did not pass; no changed files."
+      },
+      {
+        "id": "act-1797941243211-mgrrby",
+        "runId": "wf-20261222120649-2len3z",
+        "timestamp": "2026-12-22T12:07:23.211Z",
+        "agent": "reporter",
+        "status": "running",
+        "message": "Writing the morning report."
+      },
+      {
+        "id": "act-1797941243215-s8mjys",
+        "runId": "wf-20261222120649-2len3z",
+        "timestamp": "2026-12-22T12:07:23.215Z",
+        "agent": "reporter",
+        "status": "succeeded",
+        "message": "Morning report generated: wf-20261222120649-2len3z."
+      },
+      {
+        "id": "act-1797941243330-n4bnf5",
+        "runId": "wf-20261222120649-2len3z",
+        "timestamp": "2026-12-22T12:07:23.330Z",
+        "agent": "orchestrator",
+        "status": "succeeded",
+        "message": "Night Shift run completed.",
+        "details": {
+          "status": "completed",
+          "reportId": "wf-20261222120649-2len3z"
+        }
+      }
+    ],
+    "reportId": "wf-20261222120649-2len3z"
+  },
+  {
+    "id": "wf-20261222120921-x0ku18",
+    "repositoryId": "mnp210/NightShift",
+    "repositoryFullName": "mnp210/NightShift",
+    "branchName": "reponight/night-shift/wf-20261222120921-x0ku18",
+    "status": "completed",
+    "config": {
+      "repositoryId": "mnp210/NightShift",
+      "taskTypes": [
+        "bug",
+        "code_smell"
+      ],
+      "maxFixes": 1,
+      "maxDurationMinutes": 60
+    },
+    "startedAt": "2026-12-22T12:09:21.405Z",
+    "finishedAt": "2026-12-22T12:19:33.451Z",
+    "issuesDiscovered": 18,
+    "fixesProposed": 1,
+    "testsPassed": 0,
+    "testsFailed": 0,
+    "pendingPullRequests": 0,
+    "qualityGateStatus": "OK",
+    "checkpoint": {
+      "workflowRunId": "wf-20261222120921-x0ku18",
+      "phase": "finished",
+      "superstep": 9,
+      "completedNodeIds": [
+        "input",
+        "start",
+        "scout",
+        "analyze",
+        "coding",
+        "testing",
+        "quality",
+        "publish",
+        "report",
+        "output"
+      ],
+      "nextNodeIds": [],
+      "savedAt": "2026-12-22T12:19:33.409Z"
+    },
+    "activities": [
+      {
+        "id": "act-1797941361408-z9qj8e",
+        "runId": "wf-20261222120921-x0ku18",
+        "timestamp": "2026-12-22T12:09:21.408Z",
+        "agent": "orchestrator",
+        "status": "pending",
+        "message": "Night Shift run created and queued."
+      },
+      {
+        "id": "act-1797941361500-9vzktq",
+        "runId": "wf-20261222120921-x0ku18",
+        "timestamp": "2026-12-22T12:09:21.500Z",
+        "agent": "orchestrator",
+        "status": "running",
+        "message": "Start step: validating repository and workspace."
+      },
+      {
+        "id": "act-1797941361976-ctdsli",
+        "runId": "wf-20261222120921-x0ku18",
+        "timestamp": "2026-12-22T12:09:21.976Z",
+        "agent": "orchestrator",
+        "status": "succeeded",
+        "message": "Isolated branch 'reponight/night-shift/wf-20261222120921-x0ku18' ready."
+      },
+      {
+        "id": "act-1797941362003-8wjk69",
+        "runId": "wf-20261222120921-x0ku18",
+        "timestamp": "2026-12-22T12:09:22.003Z",
+        "agent": "scout",
+        "status": "running",
+        "message": "Scouting GitHub issues and SonarQube findings (read-only)."
+      },
+      {
+        "id": "act-1797941363147-f4azjy",
+        "runId": "wf-20261222120921-x0ku18",
+        "timestamp": "2026-12-22T12:09:23.147Z",
+        "agent": "scout",
+        "status": "succeeded",
+        "message": "Discovered 18 item(s) (0 GitHub, 18 SonarQube)."
+      },
+      {
+        "id": "act-1797941363170-xlvhov",
+        "runId": "wf-20261222120921-x0ku18",
+        "timestamp": "2026-12-22T12:09:23.170Z",
+        "agent": "analyst",
+        "status": "running",
+        "message": "Classifying discovered issues by risk."
+      },
+      {
+        "id": "act-1797941363174-xh9ini",
+        "runId": "wf-20261222120921-x0ku18",
+        "timestamp": "2026-12-22T12:09:23.174Z",
+        "agent": "analyst",
+        "status": "succeeded",
+        "message": "Accepted 1, rejected 17. Active task: sonar-AaKZloC748RJgdbJtex1."
+      },
+      {
+        "id": "act-1797941363197-funvuc",
+        "runId": "wf-20261222120921-x0ku18",
+        "timestamp": "2026-12-22T12:09:23.197Z",
+        "agent": "coding",
+        "status": "running",
+        "message": "Invoking Tirion CLI for sonar-AaKZloC748RJgdbJtex1."
+      },
+      {
+        "id": "act-1797941972722-hzvlzx",
+        "runId": "wf-20261222120921-x0ku18",
+        "timestamp": "2026-12-22T12:19:32.722Z",
+        "agent": "coding",
+        "status": "failed",
+        "message": "Tirion did not complete: tirion: Offline mode is active (TIRION_OFFLINE=1): only loopback model-runtime connections are permitted; external providers, catalogs, telemetry, updates, web, MCP, hooks, browser, and computer control are blocked.\ntirion: session sess_f8cfd5a88d86039f\ntool: repo_map\ntool: callee_trace, runId\nwarning: Run warning: ollama/qwen3.5:2b-q4_K_M: Ollama runs part of this model on the CPU at the context window Tirion asks for, so reading each prompt takes several times longer. A smaller Context window (`num_ctx`) for this Ollama Provider profile in /config may fit it on the GPU.\ntool: read_slice, codejanitor/src/integrations/github/index.ts\ntool: definition_search, String.localeCompare\ntool: read_slice, codejanitor/src/integrations/github/index.ts\ntool: apply_patch\ntool: apply_patch, failed: invalid tool arguments: `operations` arrived as JSON text that breaks at line 1 column 126, after `…tart_line\": 218, \"search\": \"\\\\\\\\\\\\\\\\\", r`, so nothing was applied. Send `operations` as a native JSON array of operation objects, not a quoted string\ntool: apply_patch, codejanitor/src/integrations/github/index.ts\ntool: apply_patch, codejanitor/src/integrations/github/index.ts, failed: invalid tool arguments: apply_patch: unknown field `description`, expected one of `path`, `search`, `replace`, `expected_sha256`, `allow_multiple`, `fallback`, `allow_literal_redaction_marker`, `start_line` at `operations[0]`\ntool: apply_patch, codejanitor/src/integrations/github/index.ts\ntool: apply_patch, codejanitor/src/integrations/github/index.ts, failed: invalid tool arguments: apply_patch: unknown field `replace_with_search`, expected one of `path`, `search`, `replace`, `expected_sha256`, `allow_multiple`, `fallback`, `allow_literal_redaction_marker`, `start_line` at `operations[0]`\ntool: apply_patch, codejanitor/src/integrations/github/index.ts\ntool: apply_patch, codejanitor/src/integrations/github/index.ts, failed: search text was not found\ntool: read_slice, codejanitor/src/integrations/github/index.ts\ntool: read_slice, codejanitor/src/integrations/github/index.ts\ntool: apply_patch\ntool: apply_patch, failed: invalid tool arguments: `operations` arrived as JSON text that breaks at line 1 column 176, after `… } from 'node:util';\",\"start_line\":10}]}`, so nothing was applied. Send `operations` as a native JSON array of operation objects, not a quoted string\ntool: apply_patch\ntool: apply_patch, failed: invalid tool arguments: `operations` arrived as JSON text that breaks at line 1 column 176, after `… } from 'node:util';\",\"start_line\":10}]}`, so nothing was applied. Send `operations` as a native JSON array of operation objects, not a quoted string\ntool: apply_patch\ntool: apply_patch, failed: invalid tool arguments: `operations` arrived as JSON text that breaks at line 1 column 176, after `… } from 'node:util';\",\"start_line\":10}]}`, so nothing was applied. Send `operations` as a native JSON array of operation objects, not a quoted string\ntool: apply_patch\ntool: apply_patch, failed: invalid tool arguments: `operations` arrived as JSON text that breaks at line 1 column 149, after `…ce\":\"'localeCompare'\",\"start_line\":10}]}`, so nothing was applied. Send `operations` as a native JSON array of operation objects, not a quoted string\ntool: apply_patch\ntool: apply_patch, failed: invalid tool arguments: `operations` arrived as JSON text that breaks at line 1 column 149, after `…ce\":\"'localeCompare'\",\"start_line\":10}]}`, so nothing was applied. Send `operations` as a native JSON array of operation objects, not a quoted string\ntool: apply_patch\ntool: apply_patch, failed: invalid tool arguments: `operations` arrived as JSON text that breaks at line 1 column 157, after `…rch\":\"'\\\\\\\\\\\\\\\\\\\\\\\"'\",\"start_line\":10}]}`, so nothing was applied. Send `operations` as a native JSON array of operation objects, not a quoted string\ntool: apply_patch\ntool: apply_patch, failed: invalid tool arguments: `operations` arrived as JSON text that breaks at line 1 column 126, after `…ce\":\"'localeCompare'\",\"start_line\":10}]}`, so nothing was applied. Send `operations` as a native JSON array of operation objects, not a quoted string\ntool: read_slice, codejanitor/src/integrations/github/index.ts\ntool: apply_patch\ntool: apply_patch, failed: delete_file target missing: path must not be empty\ntool: apply_patch, codejanitor/src/integrations/github/index.ts\ntool: apply_patch, codejanitor/src/integrations/github/index.ts, failed: search text was not found\ntool: read_slice, codejanitor/src/integrations/github/index.ts\ntool: read_slice, codejanitor/src/integrations/github/index.ts\ntool: grep, localeCompare\ntool: read_slice, codejanitor/src/integrations/github/index.ts\ntool: glob, *.ts\ntool: read_slice, codejanitor/src/integrations/github/index.ts\ntool: shell, cd codejanitor && git status\ntool: shell, cd codejanitor && git status, failed: exit 1\n\nwarning: --timeout elapsed; cancelling the run and finalizing the session\ntirion: cancelled after 5m 00s, 28 tool calls, 12 failed, 1 file, qwen3.5:2b-q4_K_M, 594,492 input and 4,529 output tokens, $0.00, session sess_f8cfd5a88d86039f\nerror: interrupted by termination signal (SIGTERM)\n  next: continue it in the session with `tirion --resume sess_f8cfd5a88d86039f`\n."
+      },
+      {
+        "id": "act-1797941972818-4leaei",
+        "runId": "wf-20261222120921-x0ku18",
+        "timestamp": "2026-12-22T12:19:32.818Z",
+        "agent": "quality",
+        "status": "running",
+        "message": "Checking SonarQube Cloud quality gate."
+      },
+      {
+        "id": "act-1797941973303-kt6aum",
+        "runId": "wf-20261222120921-x0ku18",
+        "timestamp": "2026-12-22T12:19:33.303Z",
+        "agent": "quality",
+        "status": "succeeded",
+        "message": "Quality gate: OK."
+      },
+      {
+        "id": "act-1797941973330-ad8erf",
+        "runId": "wf-20261222120921-x0ku18",
+        "timestamp": "2026-12-22T12:19:33.330Z",
+        "agent": "orchestrator",
+        "status": "skipped",
+        "message": "Publish blocked: coding did not complete cleanly; tests did not pass; no changed files."
+      },
+      {
+        "id": "act-1797941973358-rtn85o",
+        "runId": "wf-20261222120921-x0ku18",
+        "timestamp": "2026-12-22T12:19:33.358Z",
+        "agent": "reporter",
+        "status": "running",
+        "message": "Writing the morning report."
+      },
+      {
+        "id": "act-1797941973362-ufrcro",
+        "runId": "wf-20261222120921-x0ku18",
+        "timestamp": "2026-12-22T12:19:33.362Z",
+        "agent": "reporter",
+        "status": "succeeded",
+        "message": "Morning report generated: wf-20261222120921-x0ku18."
+      },
+      {
+        "id": "act-1797941973459-yvsxtn",
+        "runId": "wf-20261222120921-x0ku18",
+        "timestamp": "2026-12-22T12:19:33.459Z",
+        "agent": "orchestrator",
+        "status": "succeeded",
+        "message": "Night Shift run completed.",
+        "details": {
+          "status": "completed",
+          "reportId": "wf-20261222120921-x0ku18"
+        }
+      }
+    ],
+    "reportId": "wf-20261222120921-x0ku18"
   }
 ]

@@ -1,0 +1,19 @@
+[
+  {
+    "id": "gh-mnp210-NightShift",
+    "owner": "mnp210",
+    "name": "NightShift",
+    "fullName": "mnp210/NightShift",
+    "defaultBranch": "main",
+    "htmlUrl": "https://github.com/mnp210/NightShift",
+    "connectedAt": "2026-12-23T11:43:55.283Z",
+    "sonarQube": {
+      "projectKey": "mnp210_NightShift",
+      "organization": "mnp210",
+      "hostUrl": "https://sonarcloud.io",
+      "qualityGateStatus": "NONE"
+    },
+    "openIssuesCount": 0,
+    "sonarFindingsCount": 0
+  }
+]
