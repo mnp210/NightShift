@@ -1,0 +1,19 @@
+{
+  "workflowRunId": "wf-20261223115027-u6d8da",
+  "superstep": 9,
+  "phase": "finished",
+  "completedNodeIds": [
+    "input",
+    "start",
+    "scout",
+    "analyze",
+    "coding",
+    "testing",
+    "quality",
+    "publish",
+    "report",
+    "output"
+  ],
+  "nextNodeIds": [],
+  "savedAt": "2026-12-23T11:56:01.160Z"
+}

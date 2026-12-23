@@ -1,0 +1,348 @@
+{
+  "id": "wf-20261223114355-n7scui",
+  "runId": "wf-20261223114355-n7scui",
+  "repositoryFullName": "mnp210/NightShift",
+  "generatedAt": "2026-12-23T11:49:27.732Z",
+  "startedAt": "2026-12-23T11:43:55.284Z",
+  "finishedAt": "2026-12-23T11:49:27.732Z",
+  "durationMs": 332448,
+  "repositoriesInspected": [
+    "mnp210/NightShift"
+  ],
+  "issuesDiscoveredCount": 23,
+  "issuesSelectedCount": 1,
+  "issuesDeferredCount": 12,
+  "issuesSkippedByPolicyCount": 10,
+  "issuesAccepted": 0,
+  "issuesRejected": 1,
+  "changesAttempted": 1,
+  "tasksInvestigated": [
+    {
+      "id": "sonar-AaKiOysHbARcHDM4mS7x",
+      "source": "sonarqube",
+      "title": "Use full commit SHA hash for this dependency.",
+      "risk": "high",
+      "outcome": "skipped",
+      "reason": "High risk: target path rejected (file type '.yml' is not an authorized source type). Never edited unattended.",
+      "filesModified": []
+    },
+    {
+      "id": "sonar-AaKiOyq6bARcHDM4mS7t",
+      "source": "sonarqube",
+      "title": "Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.",
+      "risk": "low",
+      "outcome": "skipped",
+      "reason": "Deferred: maxFixes limit (1) reached for this run.",
+      "filesModified": []
+    },
+    {
+      "id": "sonar-AaKiOyrhbARcHDM4mS7u",
+      "source": "sonarqube",
+      "title": "Provide a compare function that depends on \"String.localeCompare\", to reliably sort elements alphabetically.",
+      "risk": "low",
+      "outcome": "needs_human",
+      "reason": "Local checks passed, but branch-scoped SonarQube verification is unavailable on SonarQube Cloud Free. Baseline ERROR only — branch-scoped verification unavailable. Main-branch quality gate (main) on SonarQube Cloud Free; the working branch is checked by local tests and changed-file checks only.",
+      "filesModified": [
+        "packages/shared/src/repo-path.ts"
+      ]
+    },
+    {
+      "id": "sonar-AaKiOyr6bARcHDM4mS7w",
+      "source": "sonarqube",
+      "title": "Correct one of the identical sub-expressions on both sides of operator \">\"",
+      "risk": "low",
+      "outcome": "skipped",
+      "reason": "Deferred: maxFixes limit (1) reached for this run.",
+      "filesModified": []
+    },
+    {
+      "id": "sonar-AaKiOyr0bARcHDM4mS7v",
+      "source": "sonarqube",
+      "title": "Log Injection via unsanitized user input",
+      "risk": "high",
+      "outcome": "skipped",
+      "reason": "High risk: matched high-risk keyword 'security'; type 'VULNERABILITY' requires human security review. Never edited unattended.",
+      "filesModified": []
+    },
+    {
+      "id": "sonar-AaKZloCT48RJgdbJtexo",
+      "source": "sonarqube",
+      "title": "Make sure publicly writable directories are used safely here.",
+      "risk": "high",
+      "outcome": "skipped",
+      "reason": "High risk: type 'VULNERABILITY' requires human security review. Never edited unattended.",
+      "filesModified": []
+    },
+    {
+      "id": "sonar-AaKZloCT48RJgdbJtexp",
+      "source": "sonarqube",
+      "title": "Make sure publicly writable directories are used safely here.",
+      "risk": "high",
+      "outcome": "skipped",
+      "reason": "High risk: type 'VULNERABILITY' requires human security review. Never edited unattended.",
+      "filesModified": []
+    },
+    {
+      "id": "sonar-AaKZloCT48RJgdbJtexq",
+      "source": "sonarqube",
+      "title": "Make sure publicly writable directories are used safely here.",
+      "risk": "high",
+      "outcome": "skipped",
+      "reason": "High risk: type 'VULNERABILITY' requires human security review. Never edited unattended.",
+      "filesModified": []
+    },
+    {
+      "id": "sonar-AaKZloCT48RJgdbJtexr",
+      "source": "sonarqube",
+      "title": "Make sure publicly writable directories are used safely here.",
+      "risk": "high",
+      "outcome": "skipped",
+      "reason": "High risk: type 'VULNERABILITY' requires human security review. Never edited unattended.",
+      "filesModified": []
+    },
+    {
+      "id": "sonar-AaKZloCb48RJgdbJtext",
+      "source": "sonarqube",
+      "title": "Avoid non-native interactive elements. If using native HTML is not possible, add an appropriate role and support for tabbing, mouse, keyboard, and touch inputs to an interactive content element.",
+      "risk": "low",
+      "outcome": "skipped",
+      "reason": "Deferred: maxFixes limit (1) reached for this run.",
+      "filesModified": []
+    },
+    {
+      "id": "sonar-AaKZloCg48RJgdbJtexu",
+      "source": "sonarqube",
+      "title": "A form label must be associated with a control.",
+      "risk": "low",
+      "outcome": "skipped",
+      "reason": "Deferred: maxFixes limit (1) reached for this run.",
+      "filesModified": []
+    },
+    {
+      "id": "sonar-AaKZloCg48RJgdbJtexv",
+      "source": "sonarqube",
+      "title": "A form label must be associated with a control.",
+      "risk": "low",
+      "outcome": "skipped",
+      "reason": "Deferred: maxFixes limit (1) reached for this run.",
+      "filesModified": []
+    },
+    {
+      "id": "sonar-AaKZloCg48RJgdbJtexw",
+      "source": "sonarqube",
+      "title": "A form label must be associated with a control.",
+      "risk": "low",
+      "outcome": "skipped",
+      "reason": "Deferred: maxFixes limit (1) reached for this run.",
+      "filesModified": []
+    },
+    {
+      "id": "sonar-AaKZloCr48RJgdbJtexx",
+      "source": "sonarqube",
+      "title": "A form label must be associated with a control.",
+      "risk": "low",
+      "outcome": "skipped",
+      "reason": "Deferred: maxFixes limit (1) reached for this run.",
+      "filesModified": []
+    },
+    {
+      "id": "sonar-AaKZloCr48RJgdbJtexy",
+      "source": "sonarqube",
+      "title": "A form label must be associated with a control.",
+      "risk": "low",
+      "outcome": "skipped",
+      "reason": "Deferred: maxFixes limit (1) reached for this run.",
+      "filesModified": []
+    },
+    {
+      "id": "sonar-AaKZloCr48RJgdbJtexz",
+      "source": "sonarqube",
+      "title": "A form label must be associated with a control.",
+      "risk": "low",
+      "outcome": "skipped",
+      "reason": "Deferred: maxFixes limit (1) reached for this run.",
+      "filesModified": []
+    },
+    {
+      "id": "sonar-AaKZloC748RJgdbJtex0",
+      "source": "sonarqube",
+      "title": "Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.",
+      "risk": "high",
+      "outcome": "skipped",
+      "reason": "High risk: target file 'codejanitor/src/integrations/github/index.ts' is protected or generated. Never edited unattended.",
+      "filesModified": []
+    },
+    {
+      "id": "sonar-AaKZloC748RJgdbJtex1",
+      "source": "sonarqube",
+      "title": "Provide a compare function that depends on \"String.localeCompare\", to reliably sort elements alphabetically.",
+      "risk": "high",
+      "outcome": "skipped",
+      "reason": "High risk: target file 'codejanitor/src/integrations/github/index.ts' is protected or generated. Never edited unattended.",
+      "filesModified": []
+    },
+    {
+      "id": "sonar-AaKZloCT48RJgdbJtexs",
+      "source": "sonarqube",
+      "title": "Make sure the \"PATH\" variable only contains fixed, unwriteable directories.",
+      "risk": "high",
+      "outcome": "skipped",
+      "reason": "High risk: type 'VULNERABILITY' requires human security review. Never edited unattended.",
+      "filesModified": []
+    },
+    {
+      "id": "sonar-AaKZloCN48RJgdbJtexl",
+      "source": "sonarqube",
+      "title": "Make sure the \"PATH\" variable only contains fixed, unwriteable directories.",
+      "risk": "high",
+      "outcome": "skipped",
+      "reason": "High risk: type 'VULNERABILITY' requires human security review. Never edited unattended.",
+      "filesModified": []
+    },
+    {
+      "id": "sonar-AaKZloCN48RJgdbJtexm",
+      "source": "sonarqube",
+      "title": "Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.",
+      "risk": "low",
+      "outcome": "skipped",
+      "reason": "Deferred: maxFixes limit (1) reached for this run.",
+      "filesModified": []
+    },
+    {
+      "id": "sonar-AaKZloCN48RJgdbJtexn",
+      "source": "sonarqube",
+      "title": "Provide a compare function that depends on \"String.localeCompare\", to reliably sort elements alphabetically.",
+      "risk": "low",
+      "outcome": "skipped",
+      "reason": "Deferred: maxFixes limit (1) reached for this run.",
+      "filesModified": []
+    },
+    {
+      "id": "sonar-AaKZloA448RJgdbJtexk",
+      "source": "sonarqube",
+      "title": "Promises must be awaited, end with a call to .catch, end with a call to .then with a rejection handler or be explicitly marked as ignored with the `void` operator.",
+      "risk": "low",
+      "outcome": "skipped",
+      "reason": "Deferred: maxFixes limit (1) reached for this run.",
+      "filesModified": []
+    }
+  ],
+  "issuesFixedCount": 0,
+  "filesModified": [
+    "packages/shared/src/repo-path.ts"
+  ],
+  "testsExecuted": [
+    {
+      "command": "npm test",
+      "passed": 1,
+      "failed": 0,
+      "exitCode": 0,
+      "durationMs": 68072
+    },
+    {
+      "command": "npm run typecheck",
+      "passed": 1,
+      "failed": 0,
+      "exitCode": 0,
+      "durationMs": 45497
+    },
+    {
+      "command": "npm run lint",
+      "passed": 1,
+      "failed": 0,
+      "exitCode": 0,
+      "durationMs": 3978
+    },
+    {
+      "command": "npm run build",
+      "passed": 1,
+      "failed": 0,
+      "exitCode": 0,
+      "durationMs": 27147
+    }
+  ],
+  "sonarQubeGateStatus": "ERROR",
+  "sonarQubeGateBranch": "main",
+  "sonarQubeGateBranchScoped": false,
+  "pullRequestsCreated": [],
+  "failedTasks": [],
+  "humanInterventionRequired": [
+    {
+      "taskId": "publish-1",
+      "title": "Human attention: publish",
+      "reason": "Publish blocked: quality gate is ERROR."
+    },
+    {
+      "taskId": "analyst-2",
+      "title": "Human attention: analyst",
+      "reason": "[high] Use full commit SHA hash for this dependency.: High risk: target path rejected (file type '.yml' is not an authorized source type). Never edited unattended."
+    },
+    {
+      "taskId": "analyst-3",
+      "title": "Human attention: analyst",
+      "reason": "[high] Log Injection via unsanitized user input: High risk: matched high-risk keyword 'security'; type 'VULNERABILITY' requires human security review. Never edited unattended."
+    },
+    {
+      "taskId": "analyst-4",
+      "title": "Human attention: analyst",
+      "reason": "[high] Make sure publicly writable directories are used safely here.: High risk: type 'VULNERABILITY' requires human security review. Never edited unattended."
+    },
+    {
+      "taskId": "analyst-5",
+      "title": "Human attention: analyst",
+      "reason": "[high] Make sure publicly writable directories are used safely here.: High risk: type 'VULNERABILITY' requires human security review. Never edited unattended."
+    },
+    {
+      "taskId": "analyst-6",
+      "title": "Human attention: analyst",
+      "reason": "[high] Make sure publicly writable directories are used safely here.: High risk: type 'VULNERABILITY' requires human security review. Never edited unattended."
+    },
+    {
+      "taskId": "analyst-7",
+      "title": "Human attention: analyst",
+      "reason": "[high] Make sure publicly writable directories are used safely here.: High risk: type 'VULNERABILITY' requires human security review. Never edited unattended."
+    },
+    {
+      "taskId": "analyst-8",
+      "title": "Human attention: analyst",
+      "reason": "[high] Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.: High risk: target file 'codejanitor/src/integrations/github/index.ts' is protected or generated. Never edited unattended."
+    },
+    {
+      "taskId": "analyst-9",
+      "title": "Human attention: analyst",
+      "reason": "[high] Provide a compare function that depends on \"String.localeCompare\", to reliably sort elements alphabetically.: High risk: target file 'codejanitor/src/integrations/github/index.ts' is protected or generated. Never edited unattended."
+    },
+    {
+      "taskId": "analyst-10",
+      "title": "Human attention: analyst",
+      "reason": "[high] Make sure the \"PATH\" variable only contains fixed, unwriteable directories.: High risk: type 'VULNERABILITY' requires human security review. Never edited unattended."
+    },
+    {
+      "taskId": "analyst-11",
+      "title": "Human attention: analyst",
+      "reason": "[high] Make sure the \"PATH\" variable only contains fixed, unwriteable directories.: High risk: type 'VULNERABILITY' requires human security review. Never edited unattended."
+    },
+    {
+      "taskId": "quality-12",
+      "title": "Human attention: quality",
+      "reason": "Quality gate ERROR: Baseline ERROR only — branch-scoped verification unavailable. Main-branch quality gate (main) on SonarQube Cloud Free; the working branch is checked by local tests and changed-file checks only.. Change was not published."
+    }
+  ],
+  "tirionAttempts": [
+    {
+      "attempt": 1,
+      "ok": true,
+      "outcome": "completed",
+      "sessionId": "sess_9dbbd43dae20074c",
+      "exitCode": 0,
+      "timedOut": false
+    }
+  ],
+  "failedOperations": [],
+  "recoveredOperations": [],
+  "recommendations": [
+    "Review tasks marked needs_human or skipped with a human maintainer."
+  ],
+  "restarts": 0,
+  "logsPath": "D:\\PROJECTS\\NightShift V1\\runs\\ten-minute-test\\wf-20261223114355-n7scui.jsonl"
+}
