@@ -280,6 +280,67 @@ describe("SonarQube MCP integration (@reponight/integrations)", () => {
     }
   });
 
+  it("supports anonymous public read-only REST mode without a token", async () => {
+    const requested: Array<{ url: string; auth: string | null }> = [];
+    const mockFetch: typeof fetch = async (input, init) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+      const headers = new Headers(init?.headers);
+      requested.push({ url, auth: headers.get("authorization") });
+      if (url.includes("/api/qualitygates/project_status")) {
+        return new Response(
+          JSON.stringify({ projectStatus: { status: "OK", conditions: [] } }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        );
+      }
+      if (url.includes("/api/issues/search")) {
+        return new Response(
+          JSON.stringify({
+            paging: { total: 1 },
+            issues: [
+              {
+                key: "ISSUE-1",
+                rule: "typescript:S1481",
+                severity: "MINOR",
+                type: "CODE_SMELL",
+                message: "Unused variable",
+                component: "acme_web:src/a.ts",
+                line: 3
+              }
+            ]
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        );
+      }
+      return new Response("not found", { status: 404 });
+    };
+
+    const service = new SonarQubeService({
+      token: "",
+      hostUrl: "https://sonarcloud.example",
+      organization: "acme",
+      projectKey: "acme_web",
+      publicReadOnly: true,
+      fetch: mockFetch
+    });
+
+    try {
+      expect(service.isConfigured()).toBe(true);
+      const status = await service.checkConnection();
+      expect(status.connected).toBe(true);
+      expect(status.readOnlyTools).toEqual(["rest:issues-search", "rest:quality-gate"]);
+
+      const findings = await service.fetchFindings({ projectKey: "acme_web", branch: "main" });
+      expect(findings.items[0]?.key).toBe("ISSUE-1");
+
+      const gate = await service.getQualityGateStatus({ projectKey: "acme_web", branch: "main" });
+      expect(gate.status).toBe("OK");
+      expect(requested.every((call) => call.auth === null)).toBe(true);
+      expect(requested.some((call) => call.url.includes("branch=main"))).toBe(true);
+    } finally {
+      await service.close();
+    }
+  });
+
   it("redacts tokens when MCP HTTP calls fail", async () => {
     const mock = createMockMcpFetch({
       failStatus: 401,

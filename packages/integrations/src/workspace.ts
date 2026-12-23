@@ -276,6 +276,7 @@ export interface LocalCheckSummary {
   changedFiles: string[];
   forbiddenFiles: string[];
   unexpectedFiles: string[];
+  invalidFiles: string[];
   commands: CheckCommandResult[];
   reasons: string[];
 }
@@ -287,14 +288,29 @@ export async function runLocalVerificationChecks(options: {
   baseCommit?: string | null;
   forbiddenFileCheck: (filePath: string) => boolean;
   isCompanionFile: (changedFile: string, expectedFiles: readonly string[]) => boolean;
+  validateChangedFile?: (filePath: string) => { valid: boolean; reason?: string };
 }): Promise<LocalCheckSummary> {
   const reasons: string[] = [];
   const changedFiles = await getChangedFiles(options.repoPath, options.baseCommit);
   const diffClean = await runGitDiffCheck(options.repoPath);
 
-  const forbiddenFiles = changedFiles.filter((file) => options.forbiddenFileCheck(file));
+  const invalidFiles: string[] = [];
+  const invalidReasons: string[] = [];
+  for (const file of changedFiles) {
+    if (!options.validateChangedFile) continue;
+    const result = options.validateChangedFile(file);
+    if (!result.valid) {
+      invalidFiles.push(file);
+      invalidReasons.push(`Invalid changed file '${file}': ${result.reason ?? "path authorization failed"}`);
+    }
+  }
+
+  const forbiddenFiles = changedFiles.filter(
+    (file) => !invalidFiles.includes(file) && options.forbiddenFileCheck(file)
+  );
   const unexpectedFiles = changedFiles.filter(
     (file) =>
+      !invalidFiles.includes(file) &&
       !forbiddenFiles.includes(file) &&
       !options.expectedFiles.includes(file) &&
       !options.isCompanionFile(file, options.expectedFiles)
@@ -305,6 +321,9 @@ export async function runLocalVerificationChecks(options: {
   }
   if (!diffClean) {
     reasons.push("git diff --check reported whitespace or conflict marker issues.");
+  }
+  if (invalidFiles.length > 0) {
+    reasons.push(...invalidReasons);
   }
   if (forbiddenFiles.length > 0) {
     reasons.push(`Forbidden files touched: ${forbiddenFiles.join(", ")}`);
@@ -345,6 +364,7 @@ export async function runLocalVerificationChecks(options: {
   const passed =
     changedFiles.length > 0 &&
     diffClean &&
+    invalidFiles.length === 0 &&
     forbiddenFiles.length === 0 &&
     unexpectedFiles.length === 0 &&
     allCommandsPassed;
@@ -355,6 +375,7 @@ export async function runLocalVerificationChecks(options: {
     changedFiles,
     forbiddenFiles,
     unexpectedFiles,
+    invalidFiles,
     commands,
     reasons
   };

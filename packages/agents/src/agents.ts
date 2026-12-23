@@ -24,6 +24,7 @@ import {
   isCompanionTestFile,
   isForbiddenFile,
   normalizeRepoPath,
+  validateAuthorizedRepoPath,
   type IssueDecision,
   type PolicyIssue
 } from "./policy.js";
@@ -110,6 +111,7 @@ export function runAnalystAgent(input: {
   maxFixes: number;
   hasExistingTests: boolean;
   requiredChecks: string[];
+  repoPath?: string;
 }): AnalystAgentOutput {
   const ruleCounts = new Map<string, number>();
   for (const issue of input.issues) {
@@ -122,7 +124,8 @@ export function runAnalystAgent(input: {
     evaluateIssuePolicy(issue, {
       hasExistingTests: input.hasExistingTests,
       requiredChecks: [...input.requiredChecks],
-      repeatedRuleCount: issue.rule ? (ruleCounts.get(issue.rule) ?? 1) : 1
+      repeatedRuleCount: issue.rule ? (ruleCounts.get(issue.rule) ?? 1) : 1,
+      ...(input.repoPath ? { repoPath: input.repoPath } : {})
     })
   );
 
@@ -258,13 +261,39 @@ export async function runTestingAgent(input: {
   baseCommit: string | null;
 }): Promise<TestingAgentOutput> {
   try {
+    const normalizedExpectedFiles: string[] = [];
+    for (const expected of input.expectedFiles) {
+      const authorized = validateAuthorizedRepoPath({
+        repoRoot: input.repoPath,
+        filePath: expected
+      });
+      if (!authorized.valid) {
+        return {
+          passed: false,
+          summary: null,
+          testsExecuted: [],
+          error: `Repository path authorization failed for expected file '${expected}': ${authorized.reason ?? "invalid path"}.`
+        };
+      }
+      normalizedExpectedFiles.push(authorized.normalized);
+    }
+
     const summary = await runLocalVerificationChecks({
       repoPath: input.repoPath,
-      expectedFiles: input.expectedFiles,
+      expectedFiles: normalizedExpectedFiles,
       requiredChecks: input.requiredChecks,
       baseCommit: input.baseCommit,
       forbiddenFileCheck: isForbiddenFile,
-      isCompanionFile: isCompanionTestFile
+      isCompanionFile: isCompanionTestFile,
+      validateChangedFile: (filePath) => {
+        const authorized = validateAuthorizedRepoPath({
+          repoRoot: input.repoPath,
+          filePath
+        });
+        return authorized.valid
+          ? { valid: true }
+          : { valid: false, reason: authorized.reason ?? "invalid path" };
+      }
     });
     const testsExecuted: TestExecutionSummary[] = summary.commands.map((command) => ({
       command: `${command.command} ${command.args.join(" ")}`,
@@ -293,19 +322,33 @@ export interface QualityAgentOutput {
   passed: boolean;
   summary: string;
   conditions: SonarQubeQualityGateCondition[];
+  evaluatedBranch?: string;
+  branchScoped?: boolean;
   error?: string;
 }
 
 export async function runQualityAgent(input: {
   projectKey?: string;
   getQualityGate?: (projectKey: string) => Promise<SonarQubeQualityGateResult>;
+  evaluatedBranch?: string;
+  branchScoped?: boolean;
 }): Promise<QualityAgentOutput> {
+  const branchScoped = input.branchScoped ?? true;
+  const scopeText = branchScoped
+    ? `Branch-scoped gate${input.evaluatedBranch ? ` for ${input.evaluatedBranch}` : ""}.`
+    : `Main-branch quality gate${input.evaluatedBranch ? ` (${input.evaluatedBranch})` : ""} on SonarQube Cloud Free; the working branch is checked by local tests and changed-file checks only.`;
+  const scopeFields = {
+    ...(input.evaluatedBranch ? { evaluatedBranch: input.evaluatedBranch } : {}),
+    branchScoped
+  };
+
   if (!input.projectKey || !input.getQualityGate) {
     return {
       status: "NOT_CONFIGURED",
       passed: false,
-      summary: "SonarQube project or token is not configured; quality gate could not be verified.",
-      conditions: []
+      summary: `SonarQube project or token is not configured; quality gate could not be verified. ${scopeText}`,
+      conditions: [],
+      ...scopeFields
     };
   }
   try {
@@ -313,16 +356,18 @@ export async function runQualityAgent(input: {
     return {
       status: result.status,
       passed: result.status === "OK",
-      summary: result.rawSummary,
-      conditions: result.conditions
+      summary: result.rawSummary ? `${result.rawSummary} (${scopeText})` : scopeText,
+      conditions: result.conditions,
+      ...scopeFields
     };
   } catch (error) {
     return {
       status: "NONE",
       passed: false,
-      summary: `Quality gate evaluation failed: ${error instanceof Error ? error.message : String(error)}`,
+      summary: `Quality gate evaluation failed: ${error instanceof Error ? error.message : String(error)} (${scopeText})`,
       conditions: [],
-      error: error instanceof Error ? error.message : String(error)
+      error: error instanceof Error ? error.message : String(error),
+      ...scopeFields
     };
   }
 }
@@ -390,7 +435,10 @@ export function buildMorningReport(input: ReporterInput): MorningReport {
       reason = "Publication was blocked; no pull request was created.";
     } else {
       outcome = "fixed";
-      reason = "Tirion change passed tests and SonarQube quality gate; draft PR opened for human review.";
+      reason =
+        input.quality?.branchScoped === false
+          ? "Tirion change passed local tests/diff checks and the main-branch SonarQube quality gate; draft PR opened for human review."
+          : "Tirion change passed tests and SonarQube quality gate; draft PR opened for human review.";
     }
     return {
       id: decision.taskId,
@@ -469,6 +517,10 @@ export function buildMorningReport(input: ReporterInput): MorningReport {
     filesModified: changedFiles,
     testsExecuted: input.testing?.testsExecuted ?? [],
     sonarQubeGateStatus: input.quality?.status ?? "NOT_CONFIGURED",
+    ...(input.quality?.evaluatedBranch ? { sonarQubeGateBranch: input.quality.evaluatedBranch } : {}),
+    ...(input.quality?.branchScoped !== undefined
+      ? { sonarQubeGateBranchScoped: input.quality.branchScoped }
+      : {}),
     pullRequestsCreated,
     failedTasks: input.failedOperations.map((note) => ({
       taskId: input.activeTask?.taskId ?? "run",
@@ -509,7 +561,7 @@ export function renderMorningReportMarkdown(report: MorningReport): string {
     `- Changes attempted: ${report.changesAttempted ?? 0}`,
     `- Issues fixed and verified: ${report.issuesFixedCount}`,
     `- Files modified: ${report.filesModified.join(", ") || "none"}`,
-    `- SonarQube quality gate: ${report.sonarQubeGateStatus}`,
+    `- SonarQube quality gate: ${report.sonarQubeGateStatus}${report.sonarQubeGateBranch ? ` (${report.sonarQubeGateBranchScoped === false ? `main-branch gate on ${report.sonarQubeGateBranch}; SonarQube Cloud Free does not analyze feature branches, and local tests/diff checks cover the working branch` : `branch ${report.sonarQubeGateBranch}`})` : ""}`,
     "",
     "## Tasks investigated",
     ...(report.tasksInvestigated.length === 0

@@ -1,5 +1,5 @@
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -50,7 +50,7 @@ function createWorkspaceRepo(): { workspaceRoot: string; baseEnv: NodeJS.Process
     }),
     "utf8"
   );
-  spawnSync("mkdir", ["-p", path.join(workspaceRoot, "src")], { windowsHide: true });
+  mkdirSync(path.join(workspaceRoot, "src"), { recursive: true });
   writeFileSync(
     path.join(workspaceRoot, "src", "calc.ts"),
     "export function add(a: number, b: number) {\n  const unused = 0;\n  return a + b;\n}\n",

@@ -1,0 +1,45 @@
+{
+  "id": "wf-20261222112023-cnyrzv",
+  "runId": "wf-20261222112023-cnyrzv",
+  "repositoryFullName": "mnp210/NightShift",
+  "generatedAt": "2026-12-22T11:20:27.219Z",
+  "startedAt": "2026-12-22T11:20:23.005Z",
+  "finishedAt": "2026-12-22T11:20:27.219Z",
+  "durationMs": 4214,
+  "repositoriesInspected": [
+    "mnp210/NightShift"
+  ],
+  "issuesDiscoveredCount": 0,
+  "issuesAccepted": 0,
+  "issuesRejected": 0,
+  "changesAttempted": 0,
+  "tasksInvestigated": [],
+  "issuesFixedCount": 0,
+  "filesModified": [],
+  "testsExecuted": [],
+  "sonarQubeGateStatus": "NONE",
+  "sonarQubeGateBranch": "main",
+  "sonarQubeGateBranchScoped": false,
+  "pullRequestsCreated": [],
+  "failedTasks": [
+    {
+      "taskId": "run",
+      "title": "Failed at scout",
+      "reason": "SonarQube discovery failed: SonarQube MCP search_sonar_issues_in_projects returned an error."
+    }
+  ],
+  "humanInterventionRequired": [],
+  "tirionAttempts": [],
+  "failedOperations": [
+    {
+      "stage": "scout",
+      "reason": "SonarQube discovery failed: SonarQube MCP search_sonar_issues_in_projects returned an error."
+    }
+  ],
+  "recoveredOperations": [],
+  "recommendations": [
+    "Review failed operations in this report and in the run log before the next cycle."
+  ],
+  "restarts": 0,
+  "logsPath": "<workspace>/runs/wf-20261222112023-cnyrzv.jsonl"
+}

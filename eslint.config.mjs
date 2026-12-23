@@ -11,7 +11,9 @@ export default tseslint.config(
       "**/node_modules/**",
       "**/coverage/**",
       "runs/**",
-      "reports/**"
+      "reports/**",
+      "tests/validation-repo/**",
+      "workspace/**"
     ]
   },
   js.configs.recommended,

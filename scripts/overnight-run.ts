@@ -15,7 +15,7 @@
  */
 import { appendFileSync, mkdirSync } from "node:fs";
 import path from "node:path";
-import { loadConfig } from "@reponight/shared";
+import { buildTirionProviderEnv, loadConfig } from "@reponight/shared";
 import { RepoNightStateStore } from "@reponight/persistence";
 import { DurableWorkflowEngine } from "@reponight/orchestration";
 import { GitHubService, SonarQubeService, isRepositoryInAllowlist } from "@reponight/integrations";
@@ -81,7 +81,9 @@ async function main(): Promise<void> {
     token: config.SONARQUBE_TOKEN,
     hostUrl: config.SONARQUBE_HOST_URL,
     mcpUrl: config.SONARQUBE_MCP_URL,
-    organization: config.SONARQUBE_ORGANIZATION
+    organization: config.SONARQUBE_ORGANIZATION,
+    projectKey: config.SONARQUBE_PROJECT_KEY,
+    publicReadOnly: config.SONARQUBE_PUBLIC_READ_ONLY
   });
   const engine = new DurableWorkflowEngine(
     config.resolvedDataDir,
@@ -95,13 +97,13 @@ async function main(): Promise<void> {
       githubToken: config.GITHUB_TOKEN,
       tirionCliPath: config.TIRION_CLI_PATH,
       tirionTimeoutSeconds: config.TIRION_TIMEOUT_SECONDS,
-      tirionMaxAttempts: 2,
+      tirionMaxAttempts: config.TIRION_MAX_ATTEMPTS,
       tirionInheritEnv: false,
-      tirionProviderEnv: {
-        ...(config.OPENAI_API_KEY ? { OPENAI_API_KEY: config.OPENAI_API_KEY } : {}),
-        ...(config.ANTHROPIC_API_KEY ? { ANTHROPIC_API_KEY: config.ANTHROPIC_API_KEY } : {}),
-        ...(config.GOOGLE_API_KEY ? { GOOGLE_API_KEY: config.GOOGLE_API_KEY } : {})
-      },
+      tirionProviderEnv: buildTirionProviderEnv(config),
+      omegaModelProvider: config.OMEGA_MODEL_PROVIDER,
+      omegaModelId: config.OMEGA_MODEL_ID,
+      ollamaBaseUrl: config.OLLAMA_BASE_URL,
+      sonarqubeFreeTier: config.SONARQUBE_FREE_TIER,
       reportsDir: config.resolvedReportsDir,
       logsDir: config.resolvedDataDir,
       secrets: [config.GITHUB_TOKEN, config.SONARQUBE_TOKEN].filter(Boolean)

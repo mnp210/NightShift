@@ -192,6 +192,8 @@ export interface MorningReport {
   filesModified: string[];
   testsExecuted: TestExecutionSummary[];
   sonarQubeGateStatus: QualityGateStatus;
+  sonarQubeGateBranch?: string;
+  sonarQubeGateBranchScoped?: boolean;
   pullRequestsCreated: PullRequestSummary[];
   failedTasks: Array<{ taskId: string; title: string; reason: string }>;
   humanInterventionRequired: Array<{ taskId: string; title: string; reason: string }>;

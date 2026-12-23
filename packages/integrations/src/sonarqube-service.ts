@@ -303,6 +303,8 @@ export interface SonarQubeServiceOptions {
   hostUrl?: string;
   mcpUrl?: string;
   organization?: string;
+  projectKey?: string;
+  publicReadOnly?: boolean;
   requestTimeoutMs?: number;
   fetch?: typeof fetch;
 }
@@ -312,6 +314,8 @@ export class SonarQubeService {
   private readonly hostUrl: string;
   private readonly mcpUrl: string;
   private readonly defaultOrganization: string;
+  private readonly defaultProjectKey: string;
+  private readonly publicReadOnly: boolean;
   private readonly requestTimeoutMs: number;
   private readonly fetchImpl?: typeof fetch;
   private client: McpHttpClient | null = null;
@@ -321,12 +325,14 @@ export class SonarQubeService {
     this.hostUrl = (options.hostUrl ?? "https://sonarcloud.io").trim();
     this.mcpUrl = (options.mcpUrl ?? "https://api.sonarcloud.io/mcp").trim();
     this.defaultOrganization = (options.organization ?? "").trim();
+    this.defaultProjectKey = (options.projectKey ?? "").trim();
+    this.publicReadOnly = options.publicReadOnly === true;
     this.requestTimeoutMs = options.requestTimeoutMs ?? 30_000;
     this.fetchImpl = options.fetch;
   }
 
   isConfigured(): boolean {
-    return Boolean(this.token);
+    return Boolean(this.token || this.publicReadOnly);
   }
 
   private getClient(): McpHttpClient {
@@ -396,6 +402,60 @@ export class SonarQubeService {
         readOnlyTools: [],
         error: "SONARQUBE_TOKEN is not configured on the backend."
       };
+    }
+
+    if (this.publicReadOnly && !this.token) {
+      if (!this.defaultProjectKey) {
+        return {
+          configured: true,
+          connected: false,
+          hostUrl: this.hostUrl,
+          mcpUrl: this.mcpUrl,
+          organization: this.defaultOrganization,
+          mcpToolsCount: 0,
+          readOnlyTools: [],
+          error: "SONARQUBE_PROJECT_KEY is required for public read-only SonarQube mode."
+        };
+      }
+      try {
+        const params = new URLSearchParams({ projectKey: this.defaultProjectKey });
+        const response = await (this.fetchImpl ?? fetch)(
+          `${this.hostUrl.replace(/\/$/, "")}/api/qualitygates/project_status?${params}`,
+          { headers: { Accept: "application/json" } }
+        );
+        if (!response.ok) {
+          return {
+            configured: true,
+            connected: false,
+            hostUrl: this.hostUrl,
+            mcpUrl: this.mcpUrl,
+            organization: this.defaultOrganization,
+            mcpToolsCount: 0,
+            readOnlyTools: [],
+            error: `SonarQube public REST API returned HTTP ${response.status}.`
+          };
+        }
+        return {
+          configured: true,
+          connected: true,
+          hostUrl: this.hostUrl,
+          mcpUrl: this.mcpUrl,
+          organization: this.defaultOrganization,
+          mcpToolsCount: 0,
+          readOnlyTools: ["rest:issues-search", "rest:quality-gate"]
+        };
+      } catch (error) {
+        return {
+          configured: true,
+          connected: false,
+          hostUrl: this.hostUrl,
+          mcpUrl: this.mcpUrl,
+          organization: this.defaultOrganization,
+          mcpToolsCount: 0,
+          readOnlyTools: [],
+          error: redactErrorMessage(error, this.token ? [this.token] : [])
+        };
+      }
     }
 
     try {
@@ -473,15 +533,30 @@ export class SonarQubeService {
     page?: number;
     pageSize?: number;
   }): Promise<PaginatedResult<SonarQubeFinding>> {
-    const client = this.getClient();
     const org = (options.organization ?? this.defaultOrganization).trim();
     const page = Math.max(1, options.page ?? 1);
     const pageSize = Math.min(500, Math.max(1, options.pageSize ?? 50));
 
+    if (this.publicReadOnly && !this.token) {
+      const restResult = await this.fetchFindingsRest(options);
+      if (restResult) {
+        return restResult;
+      }
+      throw new SonarQubeIntegrationError(
+        `SonarQube public REST API request for ${options.projectKey} failed.`,
+        502
+      );
+    }
+
+    const client = this.getClient();
+
     try {
       const tools = await this.listReadOnlyTools();
       const searchTool = tools.find(
-        (t) => t.name === "search_sonar_issues" || t.name === "search_issues"
+        (t) =>
+          t.name === "search_sonar_issues" ||
+          t.name === "search_issues" ||
+          t.name === "search_sonar_issues_in_projects"
       );
       if (!searchTool) {
         throw new SonarQubeIntegrationError(
@@ -491,18 +566,20 @@ export class SonarQubeService {
       }
 
       const args: JsonObject = {
-        projects: [options.projectKey],
-        projectKeys: [options.projectKey],
-        issueStatuses: ["OPEN"],
-        statuses: ["OPEN"],
-        p: page,
-        ps: pageSize
+        projects: [options.projectKey]
       };
+      if (searchTool.name === "search_issues") {
+        args.componentKeys = [options.projectKey];
+      }
       if (org) {
         args.organization = org;
       }
       if (options.branch?.trim()) {
         args.branch = options.branch.trim();
+      }
+      if (page > 1) {
+        args.p = page;
+        args.ps = pageSize;
       }
 
       const result = await client.callTool(searchTool.name, args);
@@ -514,8 +591,80 @@ export class SonarQubeService {
       }
       return normalizeSonarFindings(extractTextOrJson(result), { page, pageSize });
     } catch (error) {
+      // MCP tool calls may fail due to server-side MCP issues. Fall back to the
+      // SonarCloud REST API which uses the same authentication token.
+      const restResult = await this.fetchFindingsRest(options);
+      if (restResult) {
+        return restResult;
+      }
       throw this.mapError(error, `fetching findings for ${options.projectKey}`);
     }
+  }
+
+  /**
+   * REST API fallback for fetching SonarQube findings when the MCP tool call fails.
+   * Uses the same authentication token as the MCP client.
+   */
+  private async fetchFindingsRest(options: {
+    projectKey: string;
+    organization?: string;
+    branch?: string;
+    page?: number;
+    pageSize?: number;
+  }): Promise<PaginatedResult<SonarQubeFinding> | null> {
+    const org = (options.organization ?? this.defaultOrganization).trim();
+    const page = Math.max(1, options.page ?? 1);
+    const pageSize = Math.min(500, Math.max(1, options.pageSize ?? 50));
+
+    const params = new URLSearchParams({
+      componentKeys: options.projectKey,
+      issueStatuses: "OPEN",
+      ps: String(pageSize),
+      p: String(page)
+    });
+    if (org) {
+      params.set("organization", org);
+    }
+    if (options.branch?.trim()) {
+      params.set("branch", options.branch.trim());
+    }
+
+    const url = `${this.hostUrl.replace(/\/$/, "")}/api/issues/search?${params}`;
+    const token = this.token;
+    const headers: Record<string, string> = { Accept: "application/json" };
+    if (token) {
+      headers.Authorization = `Basic ${Buffer.from(`${token}:`).toString("base64")}`;
+    }
+
+    const response = await (this.fetchImpl ?? fetch)(url, { headers });
+
+    if (!response.ok) {
+      return null;
+    }
+
+    const body = await response.json();
+    return normalizeSonarFindings(body, { page, pageSize });
+  }
+
+  private async fetchQualityGateRest(options: {
+    projectKey: string;
+    organization?: string;
+    branch?: string;
+  }): Promise<SonarQubeQualityGateResult | null> {
+    const params = new URLSearchParams({ projectKey: options.projectKey });
+    if (options.branch?.trim()) {
+      params.set("branch", options.branch.trim());
+    }
+    const url = `${this.hostUrl.replace(/\/$/, "")}/api/qualitygates/project_status?${params}`;
+    const headers: Record<string, string> = { Accept: "application/json" };
+    if (this.token) {
+      headers.Authorization = `Basic ${Buffer.from(`${this.token}:`).toString("base64")}`;
+    }
+    const response = await (this.fetchImpl ?? fetch)(url, { headers });
+    if (!response.ok) {
+      return null;
+    }
+    return normalizeSonarQualityGate(await response.json());
   }
 
   async getQualityGateStatus(options: {
@@ -531,6 +680,27 @@ export class SonarQubeService {
       };
     }
 
+    if (this.publicReadOnly && !this.token) {
+      try {
+        const rest = await this.fetchQualityGateRest(options);
+        if (rest) {
+          return rest;
+        }
+      } catch (error) {
+        const safe = redactErrorMessage(error, []);
+        return {
+          status: "NONE",
+          conditions: [],
+          rawSummary: `SonarQube public REST quality gate request failed: ${safe}`
+        };
+      }
+      return {
+        status: "NONE",
+        conditions: [],
+        rawSummary: "SonarQube public REST quality gate request failed."
+      };
+    }
+
     const client = this.getClient();
     const org = (options.organization ?? this.defaultOrganization).trim();
 
@@ -538,6 +708,10 @@ export class SonarQubeService {
       const tools = await this.listReadOnlyTools();
       const gateTool = tools.find((t) => t.name === "get_project_quality_gate_status");
       if (!gateTool) {
+        const rest = await this.fetchQualityGateRest(options).catch(() => null);
+        if (rest) {
+          return rest;
+        }
         return {
           status: "NONE",
           conditions: [],
@@ -557,6 +731,10 @@ export class SonarQubeService {
 
       const result = await client.callTool(gateTool.name, args);
       if (result.isError) {
+        const rest = await this.fetchQualityGateRest(options).catch(() => null);
+        if (rest) {
+          return rest;
+        }
         return {
           status: "NONE",
           conditions: [],
@@ -565,6 +743,10 @@ export class SonarQubeService {
       }
       return normalizeSonarQualityGate(extractTextOrJson(result));
     } catch (error) {
+      const rest = await this.fetchQualityGateRest(options).catch(() => null);
+      if (rest) {
+        return rest;
+      }
       throw this.mapError(error, `fetching quality gate for ${options.projectKey}`);
     }
   }

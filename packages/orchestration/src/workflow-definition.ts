@@ -82,6 +82,8 @@ export interface WorkflowStepDependencies {
   activity: (agent: AgentRole, status: AgentStageStatus, message: string, details?: Record<string, unknown>) => void;
   now: () => Date;
   signal: AbortSignal;
+  /** When true, SonarQube Cloud Free only supports the default branch. */
+  sonarqubeFreeTier?: boolean;
 }
 
 function ensureNotCancelled(state: WorkflowRunState, signal: AbortSignal): void {
@@ -190,12 +192,15 @@ export function createNightShiftWorkflow(
       deps.activity("scout", "running", "Scouting GitHub issues and SonarQube findings (read-only).");
       const repoInfo = await deps.resolveRepository(state);
       const sonarProjectKey = repoInfo.sonarProjectKey;
+      const sonarBranch = deps.sonarqubeFreeTier
+        ? repoInfo.defaultBranch
+        : state.branchName || repoInfo.defaultBranch;
       const scout = await runScoutAgent({
         listIssues: () => deps.listOpenIssues(repoInfo.owner, repoInfo.repo),
         ...(sonarProjectKey && deps.listSonarFindings
           ? {
               listSonarFindings: () =>
-                deps.listSonarFindings!(sonarProjectKey, state.branchName || repoInfo.defaultBranch)
+                deps.listSonarFindings!(sonarProjectKey, sonarBranch)
             }
           : {})
       });
@@ -215,7 +220,9 @@ export function createNightShiftWorkflow(
         total: scout.issues.length,
         githubCount: scout.githubCount,
         sonarCount: scout.sonarCount,
-        errors: scout.errors
+        errors: scout.errors,
+        sonarBranch,
+        sonarBranchScoped: !deps.sonarqubeFreeTier
       });
       deps.activity(
         "scout",
@@ -258,7 +265,8 @@ export function createNightShiftWorkflow(
         issues,
         maxFixes: state.config.maxFixes,
         hasExistingTests: requiredChecks.length > 0,
-        requiredChecks
+        requiredChecks,
+        ...(state.workspacePath ? { repoPath: state.workspacePath } : {})
       });
       const riskById = new Map(analyst.decisions.map((decision) => [decision.taskId, decision.risk]));
       const discoveredIssues = state.discoveredIssues.map((issue) => ({
@@ -488,14 +496,19 @@ export function createNightShiftWorkflow(
       ensureNotCancelled(state, deps.signal);
       deps.activity("quality", "running", "Checking SonarQube Cloud quality gate.");
       const repoInfo = await deps.resolveRepository(state);
+      const sonarBranch = deps.sonarqubeFreeTier
+        ? repoInfo.defaultBranch
+        : state.branchName || repoInfo.defaultBranch;
       const quality = await runQualityAgent({
         ...(repoInfo.sonarProjectKey ? { projectKey: repoInfo.sonarProjectKey } : {}),
         ...(repoInfo.sonarProjectKey && deps.getSonarQualityGate
           ? {
               getQualityGate: (projectKey: string) =>
-                deps.getSonarQualityGate!(projectKey, state.branchName || repoInfo.defaultBranch)
+                deps.getSonarQualityGate!(projectKey, sonarBranch)
             }
-          : {})
+          : {}),
+        evaluatedBranch: sonarBranch,
+        branchScoped: !deps.sonarqubeFreeTier
       });
       const failedOperations = [...(state.failedOperations ?? [])];
       if (quality.error) {
@@ -506,7 +519,9 @@ export function createNightShiftWorkflow(
         status: quality.status,
         passed: quality.passed,
         conditions: quality.conditions.length,
-        summary: quality.summary
+        summary: quality.summary,
+        branch: sonarBranch,
+        branchScoped: !deps.sonarqubeFreeTier
       });
       deps.activity(
         "quality",
@@ -578,6 +593,12 @@ export function createNightShiftWorkflow(
         await pushFixBranch(state.workspacePath!, state.branchName);
         const prClient = deps.prClientFactory(repoInfo.owner, repoInfo.repo);
         const prTitle = `fix: ${decision!.title}`;
+        const gateScope =
+          state.qualityResult?.branchScoped === false
+            ? `main branch (${state.qualityResult?.evaluatedBranch ?? repoInfo.defaultBranch}); SonarQube Cloud Free does not analyze feature branches`
+            : state.qualityResult?.evaluatedBranch
+              ? `branch ${state.qualityResult.evaluatedBranch}`
+              : "working branch";
         const prBody = [
           `Automated maintenance change prepared by **RepoNight** (run \`${state.id}\`).`,
           "",
@@ -586,7 +607,7 @@ export function createNightShiftWorkflow(
           `- Changed files: ${changedFiles.join(", ")}`,
           `- Tirion session: \`${state.codingResult?.result?.sessionId ?? "n/a"}\``,
           `- Tests: passed`,
-          `- SonarQube quality gate: \`${state.qualityResult?.status ?? "UNKNOWN"}\``,
+          `- SonarQube quality gate (${gateScope}): \`${state.qualityResult?.status ?? "UNKNOWN"}\``,
           "",
           "_Draft pull request awaiting human review. RepoNight never auto-merges._"
         ].join("\n");

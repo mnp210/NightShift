@@ -1,0 +1,278 @@
+{
+  "id": "wf-20261222112903-pupl58",
+  "runId": "wf-20261222112903-pupl58",
+  "repositoryFullName": "mnp210/NightShift",
+  "generatedAt": "2026-12-22T11:32:35.475Z",
+  "startedAt": "2026-12-22T11:29:03.065Z",
+  "finishedAt": "2026-12-22T11:32:35.475Z",
+  "durationMs": 212410,
+  "repositoriesInspected": [
+    "mnp210/NightShift"
+  ],
+  "issuesDiscoveredCount": 18,
+  "issuesAccepted": 12,
+  "issuesRejected": 6,
+  "changesAttempted": 1,
+  "tasksInvestigated": [
+    {
+      "id": "sonar-AaKZloCT48RJgdbJtexo",
+      "source": "sonarqube",
+      "title": "Make sure publicly writable directories are used safely here.",
+      "risk": "high",
+      "outcome": "skipped",
+      "reason": "High risk: type 'VULNERABILITY' requires human security review. Never edited unattended.",
+      "filesModified": []
+    },
+    {
+      "id": "sonar-AaKZloCT48RJgdbJtexp",
+      "source": "sonarqube",
+      "title": "Make sure publicly writable directories are used safely here.",
+      "risk": "high",
+      "outcome": "skipped",
+      "reason": "High risk: type 'VULNERABILITY' requires human security review. Never edited unattended.",
+      "filesModified": []
+    },
+    {
+      "id": "sonar-AaKZloCT48RJgdbJtexq",
+      "source": "sonarqube",
+      "title": "Make sure publicly writable directories are used safely here.",
+      "risk": "high",
+      "outcome": "skipped",
+      "reason": "High risk: type 'VULNERABILITY' requires human security review. Never edited unattended.",
+      "filesModified": []
+    },
+    {
+      "id": "sonar-AaKZloCT48RJgdbJtexr",
+      "source": "sonarqube",
+      "title": "Make sure publicly writable directories are used safely here.",
+      "risk": "high",
+      "outcome": "skipped",
+      "reason": "High risk: type 'VULNERABILITY' requires human security review. Never edited unattended.",
+      "filesModified": []
+    },
+    {
+      "id": "sonar-AaKZloCb48RJgdbJtext",
+      "source": "sonarqube",
+      "title": "Avoid non-native interactive elements. If using native HTML is not possible, add an appropriate role and support for tabbing, mouse, keyboard, and touch inputs to an interactive content element.",
+      "risk": "low",
+      "outcome": "skipped",
+      "reason": "Deferred by maxFixes limit for this run.",
+      "filesModified": []
+    },
+    {
+      "id": "sonar-AaKZloCg48RJgdbJtexu",
+      "source": "sonarqube",
+      "title": "A form label must be associated with a control.",
+      "risk": "low",
+      "outcome": "skipped",
+      "reason": "Deferred by maxFixes limit for this run.",
+      "filesModified": []
+    },
+    {
+      "id": "sonar-AaKZloCg48RJgdbJtexv",
+      "source": "sonarqube",
+      "title": "A form label must be associated with a control.",
+      "risk": "low",
+      "outcome": "skipped",
+      "reason": "Deferred by maxFixes limit for this run.",
+      "filesModified": []
+    },
+    {
+      "id": "sonar-AaKZloCg48RJgdbJtexw",
+      "source": "sonarqube",
+      "title": "A form label must be associated with a control.",
+      "risk": "low",
+      "outcome": "skipped",
+      "reason": "Deferred by maxFixes limit for this run.",
+      "filesModified": []
+    },
+    {
+      "id": "sonar-AaKZloCr48RJgdbJtexx",
+      "source": "sonarqube",
+      "title": "A form label must be associated with a control.",
+      "risk": "low",
+      "outcome": "skipped",
+      "reason": "Deferred by maxFixes limit for this run.",
+      "filesModified": []
+    },
+    {
+      "id": "sonar-AaKZloCr48RJgdbJtexy",
+      "source": "sonarqube",
+      "title": "A form label must be associated with a control.",
+      "risk": "low",
+      "outcome": "skipped",
+      "reason": "Deferred by maxFixes limit for this run.",
+      "filesModified": []
+    },
+    {
+      "id": "sonar-AaKZloCr48RJgdbJtexz",
+      "source": "sonarqube",
+      "title": "A form label must be associated with a control.",
+      "risk": "low",
+      "outcome": "skipped",
+      "reason": "Deferred by maxFixes limit for this run.",
+      "filesModified": []
+    },
+    {
+      "id": "sonar-AaKZloC748RJgdbJtex0",
+      "source": "sonarqube",
+      "title": "Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.",
+      "risk": "low",
+      "outcome": "skipped",
+      "reason": "Deferred by maxFixes limit for this run.",
+      "filesModified": []
+    },
+    {
+      "id": "sonar-AaKZloC748RJgdbJtex1",
+      "source": "sonarqube",
+      "title": "Provide a compare function that depends on \"String.localeCompare\", to reliably sort elements alphabetically.",
+      "risk": "low",
+      "outcome": "failed",
+      "reason": "No modified or added files found.; Check 'npm test' failed with exit code 1.",
+      "filesModified": []
+    },
+    {
+      "id": "sonar-AaKZloCT48RJgdbJtexs",
+      "source": "sonarqube",
+      "title": "Make sure the \"PATH\" variable only contains fixed, unwriteable directories.",
+      "risk": "high",
+      "outcome": "skipped",
+      "reason": "High risk: type 'VULNERABILITY' requires human security review. Never edited unattended.",
+      "filesModified": []
+    },
+    {
+      "id": "sonar-AaKZloCN48RJgdbJtexl",
+      "source": "sonarqube",
+      "title": "Make sure the \"PATH\" variable only contains fixed, unwriteable directories.",
+      "risk": "high",
+      "outcome": "skipped",
+      "reason": "High risk: type 'VULNERABILITY' requires human security review. Never edited unattended.",
+      "filesModified": []
+    },
+    {
+      "id": "sonar-AaKZloCN48RJgdbJtexm",
+      "source": "sonarqube",
+      "title": "Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.",
+      "risk": "low",
+      "outcome": "skipped",
+      "reason": "Deferred by maxFixes limit for this run.",
+      "filesModified": []
+    },
+    {
+      "id": "sonar-AaKZloCN48RJgdbJtexn",
+      "source": "sonarqube",
+      "title": "Provide a compare function that depends on \"String.localeCompare\", to reliably sort elements alphabetically.",
+      "risk": "low",
+      "outcome": "skipped",
+      "reason": "Deferred by maxFixes limit for this run.",
+      "filesModified": []
+    },
+    {
+      "id": "sonar-AaKZloA448RJgdbJtexk",
+      "source": "sonarqube",
+      "title": "Promises must be awaited, end with a call to .catch, end with a call to .then with a rejection handler or be explicitly marked as ignored with the `void` operator.",
+      "risk": "low",
+      "outcome": "skipped",
+      "reason": "Deferred by maxFixes limit for this run.",
+      "filesModified": []
+    }
+  ],
+  "issuesFixedCount": 0,
+  "filesModified": [],
+  "testsExecuted": [
+    {
+      "command": "npm test",
+      "passed": 0,
+      "failed": 1,
+      "exitCode": 1,
+      "durationMs": 44276
+    },
+    {
+      "command": "npm run typecheck",
+      "passed": 1,
+      "failed": 0,
+      "exitCode": 0,
+      "durationMs": 67749
+    },
+    {
+      "command": "npm run lint",
+      "passed": 1,
+      "failed": 0,
+      "exitCode": 0,
+      "durationMs": 4459
+    },
+    {
+      "command": "npm run build",
+      "passed": 1,
+      "failed": 0,
+      "exitCode": 0,
+      "durationMs": 42778
+    }
+  ],
+  "sonarQubeGateStatus": "NONE",
+  "sonarQubeGateBranch": "main",
+  "sonarQubeGateBranchScoped": false,
+  "pullRequestsCreated": [],
+  "failedTasks": [
+    {
+      "taskId": "sonar-AaKZloC748RJgdbJtex1",
+      "title": "Failed at testing",
+      "reason": "No modified or added files found.; Check 'npm test' failed with exit code 1."
+    }
+  ],
+  "humanInterventionRequired": [
+    {
+      "taskId": "analyst-1",
+      "title": "Human attention: analyst",
+      "reason": "[high] Make sure publicly writable directories are used safely here.: High risk: type 'VULNERABILITY' requires human security review. Never edited unattended."
+    },
+    {
+      "taskId": "analyst-2",
+      "title": "Human attention: analyst",
+      "reason": "[high] Make sure publicly writable directories are used safely here.: High risk: type 'VULNERABILITY' requires human security review. Never edited unattended."
+    },
+    {
+      "taskId": "analyst-3",
+      "title": "Human attention: analyst",
+      "reason": "[high] Make sure publicly writable directories are used safely here.: High risk: type 'VULNERABILITY' requires human security review. Never edited unattended."
+    },
+    {
+      "taskId": "analyst-4",
+      "title": "Human attention: analyst",
+      "reason": "[high] Make sure publicly writable directories are used safely here.: High risk: type 'VULNERABILITY' requires human security review. Never edited unattended."
+    },
+    {
+      "taskId": "analyst-5",
+      "title": "Human attention: analyst",
+      "reason": "[high] Make sure the \"PATH\" variable only contains fixed, unwriteable directories.: High risk: type 'VULNERABILITY' requires human security review. Never edited unattended."
+    },
+    {
+      "taskId": "analyst-6",
+      "title": "Human attention: analyst",
+      "reason": "[high] Make sure the \"PATH\" variable only contains fixed, unwriteable directories.: High risk: type 'VULNERABILITY' requires human security review. Never edited unattended."
+    }
+  ],
+  "tirionAttempts": [
+    {
+      "attempt": 1,
+      "ok": true,
+      "outcome": "completed",
+      "sessionId": "sess_a84cdff5dac3627c",
+      "exitCode": 0,
+      "timedOut": false
+    }
+  ],
+  "failedOperations": [
+    {
+      "stage": "testing",
+      "reason": "No modified or added files found.; Check 'npm test' failed with exit code 1."
+    }
+  ],
+  "recoveredOperations": [],
+  "recommendations": [
+    "Review failed operations in this report and in the run log before the next cycle.",
+    "Review tasks marked needs_human or skipped with a human maintainer."
+  ],
+  "restarts": 0,
+  "logsPath": "<workspace>/runs/wf-20261222112903-pupl58.jsonl"
+}

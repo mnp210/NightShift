@@ -108,7 +108,11 @@ async function main(): Promise<void> {
         exitCode: 0,
         timedOut: false,
         stdout: "{}",
-        stderr: ""
+        stderr: "",
+        toolCalls: 1,
+        toolSuccesses: 1,
+        toolErrors: 0,
+        toolDenials: 0
       };
       onAttempt?.(1, result);
       return { result, attemptsUsed: 1 };

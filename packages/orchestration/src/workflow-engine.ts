@@ -1,6 +1,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import {
+  createOllamaChatProvider,
   createOmega,
   createWorkflowCheckpointer,
   type AgentWorkflowRunOutput,
@@ -8,6 +9,7 @@ import {
   type AgentWorkflowRunnerOptions
 } from "@future-agi/omega-core";
 import type { JsonValue } from "@future-agi/omega-core";
+import { isLocalOllamaUrl } from "@reponight/shared";
 import type {
   AgentActivityEvent,
   AgentRole,
@@ -63,6 +65,10 @@ export interface DurableWorkflowEngineOptions {
   tirionMaxAttempts?: number;
   tirionInheritEnv?: boolean;
   tirionProviderEnv?: Record<string, string>;
+  omegaModelProvider?: string;
+  omegaModelId?: string;
+  ollamaBaseUrl?: string;
+  sonarqubeFreeTier?: boolean;
   reportsDir?: string;
   logsDir?: string;
   secrets?: string[];
@@ -217,6 +223,10 @@ export class DurableWorkflowEngine {
   private readonly tirionMaxAttempts: number;
   private readonly tirionInheritEnv: boolean;
   private readonly tirionProviderEnv: Record<string, string>;
+  private readonly omegaModelProvider: string;
+  private readonly omegaModelId: string;
+  private readonly ollamaBaseUrl: string;
+  private readonly sonarqubeFreeTier: boolean;
   private readonly secrets: string[];
   private readonly github: GitHubIntegrationPort | null;
   private readonly sonarqube: SonarQubeIntegrationPort | null;
@@ -243,9 +253,13 @@ export class DurableWorkflowEngine {
     this.githubToken = options?.githubToken;
     this.tirionCliPath = options?.tirionCliPath ?? "tirion";
     this.tirionTimeoutSeconds = options?.tirionTimeoutSeconds ?? 300;
-    this.tirionMaxAttempts = options?.tirionMaxAttempts ?? 2;
+    this.tirionMaxAttempts = options?.tirionMaxAttempts ?? 1;
     this.tirionInheritEnv = options?.tirionInheritEnv ?? true;
     this.tirionProviderEnv = options?.tirionProviderEnv ?? {};
+    this.omegaModelProvider = options?.omegaModelProvider ?? "ollama";
+    this.omegaModelId = options?.omegaModelId ?? "qwen3.5:2b-q4_K_M";
+    this.ollamaBaseUrl = options?.ollamaBaseUrl ?? "http://127.0.0.1:11434";
+    this.sonarqubeFreeTier = options?.sonarqubeFreeTier ?? true;
     this.secrets = options?.secrets ?? [];
     this.github = options?.github ?? null;
     this.sonarqube = options?.sonarqube ?? null;
@@ -534,7 +548,20 @@ export class DurableWorkflowEngine {
         });
       });
 
-      const app = createOmega({});
+      const omegaProvider =
+        this.omegaModelProvider === "ollama" && isLocalOllamaUrl(this.ollamaBaseUrl)
+          ? createOllamaChatProvider({
+              model: this.omegaModelId,
+              baseUrl: this.ollamaBaseUrl
+            })
+          : null;
+      const app = createOmega(omegaProvider ? { providers: [omegaProvider] } : {});
+      if (omegaProvider) {
+        logger.log("orchestrator", "omega_local_provider_registered", {
+          provider: omegaProvider.id,
+          billing: omegaProvider.billing
+        });
+      }
       const runnerOptions: AgentWorkflowRunnerOptions = {
         durability: "sync",
         maxSupersteps: 64,
@@ -780,7 +807,8 @@ export class DurableWorkflowEngine {
         emitActivity(state, agent, status, message, details);
       },
       now: () => new Date(this.now()),
-      signal
+      signal,
+      sonarqubeFreeTier: this.sonarqubeFreeTier
     };
 
     if (this.sonarqube && typeof this.sonarqube.fetchFindings === "function") {

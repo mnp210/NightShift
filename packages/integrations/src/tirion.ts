@@ -1,6 +1,7 @@
 import { spawn, type ChildProcess } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import path from "node:path";
+import { validateAuthorizedRepoPath } from "@reponight/shared";
 
 export interface TirionIssue {
   key: string;
@@ -32,7 +33,18 @@ export interface TirionRunResult {
   timedOut: boolean;
   stdout: string;
   stderr: string;
+  toolCalls: number;
+  toolSuccesses: number;
+  toolErrors: number;
+  toolDenials: number;
   usage?: Record<string, unknown>;
+}
+
+export interface TirionCodingValidationResult {
+  ok: boolean;
+  reasons: string[];
+  authorizedFiles: string[];
+  unauthorizedFiles: string[];
 }
 
 export type SpawnFunction = (
@@ -77,6 +89,26 @@ export function assertAllowlistedWorkspace(
   return resolvedTarget;
 }
 
+export interface TirionFileContext {
+  filePath: string;
+  startLine: number;
+  endLine: number;
+  totalLines: number;
+  content: string;
+}
+
+const TIRION_ALLOWED_TOOLS = ["read_slice", "write_file", "apply_patch"] as const;
+const TIRION_DENIED_TOOLS = [
+  "shell",
+  "repo_map",
+  "callee_trace",
+  "caller_trace",
+  "definition_search",
+  "reference_search",
+  "delegate",
+  "explore"
+] as const;
+
 export function buildTirionArgs(options: {
   targetRepoPath: string;
   prompt: string;
@@ -86,6 +118,15 @@ export function buildTirionArgs(options: {
   const args = [
     "--cd",
     options.targetRepoPath,
+    "--mode",
+    "build",
+    "--access",
+    "workspace",
+    "--max-model-requests",
+    "6",
+    "--no-subagents",
+    ...TIRION_ALLOWED_TOOLS.flatMap((toolName) => ["--allow-tool", toolName]),
+    ...TIRION_DENIED_TOOLS.flatMap((toolName) => ["--deny-tool", toolName]),
     "--prompt",
     options.prompt,
     "--format",
@@ -102,29 +143,36 @@ export function buildTirionArgs(options: {
 export function buildTirionPrompt(options: {
   issue: TirionIssue;
   decision: TirionFixDecision;
-  agentsMdContent?: string;
-  readmeExcerpt?: string;
+  fileContexts?: readonly TirionFileContext[];
 }): string {
   const lines = [
     `Fix the repository maintenance issue ${options.issue.key} only.`,
     `Rule: ${options.issue.rule}`,
     `Message: ${options.issue.message}`,
     `File: ${options.issue.filePath ?? "unknown"}${options.issue.line ? `:${options.issue.line}` : ""}`,
-    `Expected editable files: ${options.decision.expectedFiles.join(", ") || "none"}`,
+    `Authorized editable files: ${options.decision.expectedFiles.join(", ") || "none"}`,
     "",
     "Strict boundaries:",
-    "- Make the smallest safe change to resolve only this issue.",
-    "- Add or update a focused test if appropriate.",
+    "- Only the selected finding and the authorized file excerpt below are relevant. Do not inspect other files or repositories.",
+    "- Use apply_patch or write_file to edit only the authorized files on disk before you finish. Do not stop after analysis only.",
+    "- Do NOT run shell, package-manager, test, git, network, or subagent commands. RepoNight runs repository checks after you finish.",
+    "- Do NOT use repo_map, callee_trace, caller_trace, definition_search, or reference_search.",
+    "- Send apply_patch operations as a native JSON array of operation objects. Never encode operations as a quoted JSON string.",
+    "- Make the smallest safe change to resolve only this issue. Do not modify unrelated files.",
+    "- Add or update a deterministic companion test only if needed: same directory `<name>.test/test.spec`, or adjacent `__tests__/<name>.test/test.spec`.",
     "- Do NOT commit, push, or alter git branches.",
-    "- Do NOT modify secrets, .env files, CI credentials, deployment files, authentication, authorization, cryptography, or unrelated files.",
+    "- Do NOT modify secrets, .env files, CI credentials, deployment files, authentication, authorization, cryptography, or protected/reference files.",
     `- Available local checks in this repository: ${options.decision.requiredChecks.length > 0 ? options.decision.requiredChecks.join(", ") : "none configured"}.`,
-    "- In your final answer, explain the root cause and list every changed file."
+    "- In your final answer, briefly state what changed and list every changed file."
   ];
-  if (options.agentsMdContent) {
-    lines.push("", "Repository AGENTS.md instructions:", options.agentsMdContent.slice(0, 2000));
-  }
-  if (options.readmeExcerpt) {
-    lines.push("", "Repository README context:", options.readmeExcerpt.slice(0, 1500));
+  for (const context of options.fileContexts ?? []) {
+    lines.push(
+      "",
+      `Authorized file context: ${context.filePath} (lines ${context.startLine}-${context.endLine} of ${context.totalLines})`,
+      "```",
+      context.content,
+      "```"
+    );
   }
   return lines.join("\n");
 }
@@ -133,7 +181,8 @@ export function parseTirionResultJson(
   stdout: string,
   stderr: string,
   exitCode: number | null,
-  timedOut: boolean
+  timedOut: boolean,
+  options: { requireToolCalls?: boolean } = {}
 ): TirionRunResult {
   const trimmed = stdout.trim();
   let parsed: Record<string, unknown> | null = null;
@@ -167,14 +216,28 @@ export function parseTirionResultJson(
         ? parsed.sessionId
         : null;
 
-  const outcome =
-    parsed && typeof parsed.outcome === "string"
-      ? parsed.outcome
-      : timedOut
-        ? "timed_out"
-        : exitCode === 0
-          ? "completed"
-          : "failed";
+  const rawOutcome = parsed?.outcome;
+  let outcome =
+    typeof rawOutcome === "string"
+      ? rawOutcome
+      : rawOutcome &&
+          typeof rawOutcome === "object" &&
+          typeof (rawOutcome as Record<string, unknown>).status === "string"
+        ? String((rawOutcome as Record<string, unknown>).status)
+        : timedOut
+          ? "timed_out"
+          : exitCode === 0
+            ? "completed"
+            : "failed";
+
+  const toolsObj =
+    parsed && parsed.tools && typeof parsed.tools === "object"
+      ? (parsed.tools as Record<string, unknown>)
+      : null;
+  const toolCalls = typeof toolsObj?.calls === "number" ? toolsObj.calls : 0;
+  const toolSuccesses = typeof toolsObj?.successes === "number" ? toolsObj.successes : 0;
+  const toolErrors = typeof toolsObj?.errors === "number" ? toolsObj.errors : 0;
+  const toolDenials = typeof toolsObj?.denials === "number" ? toolsObj.denials : 0;
 
   const finalText =
     parsed && typeof parsed.final_text === "string"
@@ -190,7 +253,7 @@ export function parseTirionResultJson(
       ? (parsed.usage as Record<string, unknown>)
       : undefined;
 
-  const ok =
+  let ok =
     !timedOut &&
     exitCode === 0 &&
     parsed !== null &&
@@ -198,6 +261,12 @@ export function parseTirionResultJson(
     outcome !== "blocked" &&
     outcome !== "permission_denied" &&
     outcome !== "error";
+
+  // Exit code 0 with no executed tool calls is never a successful coding attempt.
+  if (ok && options.requireToolCalls && toolCalls <= 0) {
+    ok = false;
+    outcome = "no_tool_calls";
+  }
 
   return {
     ok,
@@ -208,7 +277,56 @@ export function parseTirionResultJson(
     timedOut,
     stdout,
     stderr,
+    toolCalls,
+    toolSuccesses,
+    toolErrors,
+    toolDenials,
     ...(usage ? { usage } : {})
+  };
+}
+
+/**
+ * Strictly validates a Tirion coding attempt: exit code 0 and prose claims are
+ * never sufficient. Requires real executed tool calls and a non-empty diff
+ * strictly confined to authorized repository paths.
+ */
+export function validateTirionCodingOutcome(options: {
+  result: TirionRunResult;
+  changedFiles: readonly string[];
+  expectedFiles: readonly string[];
+}): TirionCodingValidationResult {
+  const reasons: string[] = [];
+  const authorizedSet = new Set(
+    options.expectedFiles.map((file) => file.replace(/\\/g, "/").replace(/^\.\//, ""))
+  );
+  const normalizedChanged = options.changedFiles
+    .map((file) => file.replace(/\\/g, "/").replace(/^\.\//, ""))
+    .filter(Boolean);
+
+  const authorizedFiles = normalizedChanged.filter((file) => authorizedSet.has(file));
+  const unauthorizedFiles = normalizedChanged.filter((file) => !authorizedSet.has(file));
+
+  if (options.result.timedOut) {
+    reasons.push("Tirion attempt timed out.");
+  }
+  if (options.result.exitCode !== 0) {
+    reasons.push(`Tirion exited with code ${String(options.result.exitCode)}.`);
+  }
+  if (options.result.toolCalls <= 0) {
+    reasons.push("No tool calls were executed; text claims do not count as a completed fix.");
+  }
+  if (normalizedChanged.length === 0) {
+    reasons.push("No source files were modified (empty diff).");
+  }
+  if (unauthorizedFiles.length > 0) {
+    reasons.push(`Unauthorized files were modified: ${unauthorizedFiles.join(", ")}.`);
+  }
+
+  return {
+    ok: reasons.length === 0 && options.result.ok,
+    reasons,
+    authorizedFiles,
+    unauthorizedFiles
   };
 }
 
@@ -224,8 +342,9 @@ export class TirionWorker {
   constructor(options: TirionWorkerOptions) {
     this.targetRepoPath = assertAllowlistedWorkspace(options.targetRepoPath, options.allowlist);
     this.tirionBin = options.tirionBin ?? "tirion";
-    this.timeoutSeconds = options.timeoutSeconds ?? 300;
-    this.maxAttempts = Math.min(Math.max(options.maxAttempts ?? 2, 1), 2);
+    // Keep direct callers bounded even if configuration is bypassed.
+    this.timeoutSeconds = Math.min(Math.max(options.timeoutSeconds ?? 300, 10), 900);
+    this.maxAttempts = Math.min(Math.max(options.maxAttempts ?? 1, 1), 2);
     this.inheritEnv = options.inheritEnv ?? true;
     this.providerEnv = Object.fromEntries(
       Object.entries(options.providerEnv ?? {}).filter(([, value]) => Boolean(value))
@@ -240,7 +359,10 @@ export class TirionWorker {
       });
   }
 
-  async runOnce(prompt: string, options: { signal?: AbortSignal } = {}): Promise<TirionRunResult> {
+  async runOnce(
+    prompt: string,
+    options: { signal?: AbortSignal; requireToolCalls?: boolean } = {}
+  ): Promise<TirionRunResult> {
     const args = buildTirionArgs({
       targetRepoPath: this.targetRepoPath,
       prompt,
@@ -318,7 +440,11 @@ export class TirionWorker {
           exitCode: null,
           timedOut,
           stdout,
-          stderr: `${stderr}\n${err.message}`.trim()
+          stderr: `${stderr}\n${err.message}`.trim(),
+          toolCalls: 0,
+          toolSuccesses: 0,
+          toolErrors: 0,
+          toolDenials: 0
         });
       });
       child.on("close", (code) => {
@@ -326,7 +452,11 @@ export class TirionWorker {
         settled = true;
         clearTimeout(timer);
         options.signal?.removeEventListener("abort", onAbort);
-        resolve(parseTirionResultJson(stdout, stderr, code, timedOut));
+        resolve(
+          parseTirionResultJson(stdout, stderr, code, timedOut, {
+            requireToolCalls: options.requireToolCalls ?? false
+          })
+        );
       });
     });
   }
@@ -338,16 +468,42 @@ export class TirionWorker {
     onAttempt?: (attempt: number, result: TirionRunResult) => void;
     signal?: AbortSignal;
   }): Promise<{ result: TirionRunResult; attemptsUsed: number }> {
-    const agentsPath = path.join(this.targetRepoPath, "AGENTS.md");
-    const readmePath = path.join(this.targetRepoPath, "README.md");
-    const agentsMdContent = existsSync(agentsPath) ? readFileSync(agentsPath, "utf8") : undefined;
-    const readmeExcerpt = existsSync(readmePath) ? readFileSync(readmePath, "utf8") : undefined;
+    const fileContexts = options.decision.expectedFiles.map((expectedFile) => {
+      const authorized = validateAuthorizedRepoPath({
+        repoRoot: this.targetRepoPath,
+        filePath: expectedFile
+      });
+      if (!authorized.valid || !authorized.canonicalPath) {
+        throw new Error(
+          `Refusing to run Tirion: authorized file check failed for '${expectedFile}': ${authorized.reason ?? "invalid path"}.`
+        );
+      }
+      const content = readFileSync(authorized.canonicalPath, "utf8");
+      const allLines = content.split(/\r?\n/);
+      const targetLine =
+        options.issue.filePath === authorized.normalized && options.issue.line
+          ? options.issue.line
+          : 1;
+      const startLine = Math.max(1, targetLine - 35);
+      const endLine = Math.min(allLines.length, targetLine + 45);
+      const numbered = allLines
+        .slice(startLine - 1, endLine)
+        .map((line, index) => `${startLine + index}: ${line}`)
+        .join("\n")
+        .slice(0, 12_000);
+      return {
+        filePath: authorized.normalized,
+        startLine,
+        endLine,
+        totalLines: allLines.length,
+        content: numbered
+      };
+    });
 
     const basePrompt = buildTirionPrompt({
       issue: options.issue,
       decision: options.decision,
-      ...(agentsMdContent ? { agentsMdContent } : {}),
-      ...(readmeExcerpt ? { readmeExcerpt } : {})
+      fileContexts
     });
 
     const startAttempt = Math.max(1, options.startingAttempt ?? 1);
@@ -364,7 +520,10 @@ export class TirionWorker {
           ? basePrompt
           : `${basePrompt}\n\nRetry attempt ${attempt}: previous attempt ended with outcome '${lastResult?.outcome ?? "unknown"}' and exitCode=${lastResult?.exitCode ?? "null"}. Re-check the exact file and produce a clean, minimal fix.`;
 
-      const result = await this.runOnce(attemptPrompt, options.signal ? { signal: options.signal } : {});
+      const result = await this.runOnce(attemptPrompt, {
+        ...(options.signal ? { signal: options.signal } : {}),
+        requireToolCalls: true
+      });
       options.onAttempt?.(attempt, result);
       lastResult = result;
       if (result.ok) {
@@ -382,7 +541,11 @@ export class TirionWorker {
           exitCode: null,
           timedOut: false,
           stdout: "",
-          stderr: "Maximum Tirion attempts reached."
+          stderr: "Maximum Tirion attempts reached.",
+          toolCalls: 0,
+          toolSuccesses: 0,
+          toolErrors: 0,
+          toolDenials: 0
         },
       attemptsUsed
     };
