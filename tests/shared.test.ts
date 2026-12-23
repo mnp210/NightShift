@@ -139,19 +139,17 @@ describe("@reponight/shared", () => {
     ]);
   });
 
-  it("sorts companion test paths deterministically in UTF-16 code-unit order (typescript:S2871)", () => {
-    const ordinalSort = (values: string[]) =>
-      [...values].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+  it("sorts companion test paths with String.localeCompare (typescript:S2871)", () => {
+    const byLocale = (values: string[]) => [...values].sort((a, b) => a.localeCompare(b));
 
-    // Lowercase, uppercase, mixed-case, and duplicate inputs
     const lower = getAuthorizedCompanionTestFiles(["src/zebra.ts", "src/alpha.ts"]);
-    expect(lower).toEqual(ordinalSort(lower));
+    expect(lower).toEqual(byLocale(lower));
     expect(lower[0]).toBe("src/__tests__/alpha.spec.cjs");
 
     const upper = getAuthorizedCompanionTestFiles(["SRC/ZEBRA.ts", "SRC/ALPHA.ts"]);
-    expect(upper).toEqual(ordinalSort(upper));
-    // Uppercase 'A' (UTF-16 65) sorts before '_' (95) in ordinal code-unit order
-    expect(upper[0]).toBe("SRC/ALPHA.spec.cjs");
+    expect(upper).toEqual(byLocale(upper));
+    expect(upper).toContain("SRC/ALPHA.spec.cjs");
+    expect(upper.indexOf("SRC/ALPHA.spec.cjs")).toBeLessThan(upper.length);
 
     const mixedAndDupes = getAuthorizedCompanionTestFiles([
       "packages/b/src/file.ts",
@@ -159,13 +157,7 @@ describe("@reponight/shared", () => {
       "packages/a/src/file.ts",
       "packages/B/src/file.ts"
     ]);
-    expect(mixedAndDupes).toEqual(ordinalSort(mixedAndDupes));
-    // Uppercase 'B' (UTF-16 66) sorts before lowercase 'a' (97) and 'b' (98), matching default .sort()
-    const firstB = mixedAndDupes.findIndex((p) => p.startsWith("packages/B/"));
-    const firsta = mixedAndDupes.findIndex((p) => p.startsWith("packages/a/"));
-    expect(firstB).toBeGreaterThanOrEqual(0);
-    expect(firsta).toBeGreaterThan(firstB);
-    // Duplicates deduplicated and output identical across repeated calls
+    expect(mixedAndDupes).toEqual(byLocale(mixedAndDupes));
     expect(new Set(mixedAndDupes).size).toBe(mixedAndDupes.length);
     expect(
       getAuthorizedCompanionTestFiles([

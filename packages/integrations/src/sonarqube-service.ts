@@ -305,6 +305,7 @@ export interface SonarQubeServiceOptions {
   organization?: string;
   projectKey?: string;
   publicReadOnly?: boolean;
+  freeTier?: boolean;
   requestTimeoutMs?: number;
   fetch?: typeof fetch;
 }
@@ -316,6 +317,7 @@ export class SonarQubeService {
   private readonly defaultOrganization: string;
   private readonly defaultProjectKey: string;
   private readonly publicReadOnly: boolean;
+  private readonly freeTier: boolean;
   private readonly requestTimeoutMs: number;
   private readonly fetchImpl?: typeof fetch;
   private client: McpHttpClient | null = null;
@@ -327,6 +329,7 @@ export class SonarQubeService {
     this.defaultOrganization = (options.organization ?? "").trim();
     this.defaultProjectKey = (options.projectKey ?? "").trim();
     this.publicReadOnly = options.publicReadOnly === true;
+    this.freeTier = options.freeTier ?? true;
     this.requestTimeoutMs = options.requestTimeoutMs ?? 30_000;
     this.fetchImpl = options.fetch;
   }
@@ -391,6 +394,8 @@ export class SonarQubeService {
   }
 
   async checkConnection(): Promise<SonarQubeConnectionStatus> {
+    const analysisCapability = this.freeTier ? "main_only_ci_secret" : "branch_and_main";
+
     if (!this.isConfigured()) {
       return {
         configured: false,
@@ -400,6 +405,14 @@ export class SonarQubeService {
         organization: this.defaultOrganization,
         mcpToolsCount: 0,
         readOnlyTools: [],
+        accessMode: "unconfigured",
+        tokenConfigured: false,
+        publicReadOnlyEnabled: false,
+        authenticatedAccess: "missing",
+        publicReadAccess: "unavailable",
+        projectAccessibility: this.defaultProjectKey ? "not_checked" : "unconfigured",
+        analysisCapability,
+        qualityGateStatus: "NOT_CONFIGURED",
         error: "SONARQUBE_TOKEN is not configured on the backend."
       };
     }
@@ -414,6 +427,14 @@ export class SonarQubeService {
           organization: this.defaultOrganization,
           mcpToolsCount: 0,
           readOnlyTools: [],
+          accessMode: "public_read_only",
+          tokenConfigured: false,
+          publicReadOnlyEnabled: true,
+          authenticatedAccess: "missing",
+          publicReadAccess: "available",
+          projectAccessibility: "unconfigured",
+          analysisCapability,
+          qualityGateStatus: "NOT_CONFIGURED",
           error: "SONARQUBE_PROJECT_KEY is required for public read-only SonarQube mode."
         };
       }
@@ -432,8 +453,22 @@ export class SonarQubeService {
             organization: this.defaultOrganization,
             mcpToolsCount: 0,
             readOnlyTools: [],
+            accessMode: "public_read_only",
+            tokenConfigured: false,
+            publicReadOnlyEnabled: true,
+            authenticatedAccess: "missing",
+            publicReadAccess: "unavailable",
+            projectAccessibility: "inaccessible",
+            analysisCapability,
             error: `SonarQube public REST API returned HTTP ${response.status}.`
           };
+        }
+        let qualityGateStatus: QualityGateStatus = "NONE";
+        try {
+          const payload = (await response.json()) as unknown;
+          qualityGateStatus = normalizeSonarQualityGate(payload).status;
+        } catch {
+          qualityGateStatus = "NONE";
         }
         return {
           configured: true,
@@ -442,7 +477,15 @@ export class SonarQubeService {
           mcpUrl: this.mcpUrl,
           organization: this.defaultOrganization,
           mcpToolsCount: 0,
-          readOnlyTools: ["rest:issues-search", "rest:quality-gate"]
+          readOnlyTools: ["rest:issues-search", "rest:quality-gate"],
+          accessMode: "public_read_only",
+          tokenConfigured: false,
+          publicReadOnlyEnabled: true,
+          authenticatedAccess: "missing",
+          publicReadAccess: "available",
+          projectAccessibility: "accessible",
+          analysisCapability,
+          qualityGateStatus
         };
       } catch (error) {
         return {
@@ -453,6 +496,13 @@ export class SonarQubeService {
           organization: this.defaultOrganization,
           mcpToolsCount: 0,
           readOnlyTools: [],
+          accessMode: "public_read_only",
+          tokenConfigured: false,
+          publicReadOnlyEnabled: true,
+          authenticatedAccess: "missing",
+          publicReadAccess: "unavailable",
+          projectAccessibility: "not_checked",
+          analysisCapability,
           error: redactErrorMessage(error, this.token ? [this.token] : [])
         };
       }
@@ -460,6 +510,38 @@ export class SonarQubeService {
 
     try {
       const tools = await this.listReadOnlyTools();
+      let projectAccessibility: SonarQubeConnectionStatus["projectAccessibility"] =
+        this.defaultProjectKey ? "not_checked" : "unconfigured";
+      let qualityGateStatus: QualityGateStatus | undefined;
+
+      if (this.defaultProjectKey) {
+        try {
+          const params = new URLSearchParams({ projectKey: this.defaultProjectKey });
+          const gateResponse = await (this.fetchImpl ?? fetch)(
+            `${this.hostUrl.replace(/\/$/, "")}/api/qualitygates/project_status?${params}`,
+            {
+              headers: {
+                Accept: "application/json",
+                Authorization: `Basic ${Buffer.from(`${this.token}:`).toString("base64")}`
+              }
+            }
+          );
+          if (gateResponse.ok) {
+            const payload = (await gateResponse.json()) as {
+              projectStatus?: { status?: string };
+            };
+            if (payload && typeof payload === "object" && payload.projectStatus) {
+              projectAccessibility = "accessible";
+              qualityGateStatus = normalizeSonarQualityGate(payload).status;
+            }
+          } else if (gateResponse.status === 403 || gateResponse.status === 404) {
+            projectAccessibility = "inaccessible";
+          }
+        } catch {
+          projectAccessibility = "not_checked";
+        }
+      }
+
       return {
         configured: true,
         connected: true,
@@ -467,10 +549,22 @@ export class SonarQubeService {
         mcpUrl: this.mcpUrl,
         organization: this.defaultOrganization,
         mcpToolsCount: tools.length,
-        readOnlyTools: tools.map((t) => t.name)
+        readOnlyTools: tools.map((t) => t.name),
+        accessMode: "authenticated",
+        tokenConfigured: true,
+        publicReadOnlyEnabled: this.publicReadOnly,
+        authenticatedAccess: "verified",
+        publicReadAccess: this.publicReadOnly ? "available" : "unavailable",
+        projectAccessibility,
+        analysisCapability,
+        ...(qualityGateStatus ? { qualityGateStatus } : {})
       };
     } catch (error) {
       const mapped = this.mapError(error, "connection check");
+      const isAuthFailure =
+        mapped.statusCode === 401 ||
+        mapped.statusCode === 403 ||
+        /unauthorized|forbidden|invalid token|401|403/i.test(mapped.message);
       return {
         configured: true,
         connected: false,
@@ -479,6 +573,13 @@ export class SonarQubeService {
         organization: this.defaultOrganization,
         mcpToolsCount: 0,
         readOnlyTools: [],
+        accessMode: "authenticated",
+        tokenConfigured: true,
+        publicReadOnlyEnabled: this.publicReadOnly,
+        authenticatedAccess: isAuthFailure ? "invalid" : "not_checked",
+        publicReadAccess: this.publicReadOnly ? "available" : "unavailable",
+        projectAccessibility: this.defaultProjectKey ? "not_checked" : "unconfigured",
+        analysisCapability,
         error: mapped.message
       };
     }

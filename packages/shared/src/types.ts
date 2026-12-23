@@ -42,7 +42,68 @@ export type NightShiftStatus =
   | "completed"
   | "failed"
   | "stopped"
+  | "timed_out"
   | "recovering";
+
+export type AiProviderMode = "ollama" | "cloud";
+
+export type ProviderConnectionState =
+  | "connected"
+  | "disconnected"
+  | "invalid_api_key"
+  | "model_unavailable"
+  | "unsupported_format"
+  | "connection_error";
+
+export interface CloudProviderPreset {
+  id: string;
+  label: string;
+  baseUrl: string;
+  envVar: string;
+  tirionProfile?: string;
+}
+
+export interface PersistedRuntimeSettings {
+  runDurationMinutes: number;
+  aiProviderMode: AiProviderMode;
+  ollamaBaseUrl: string;
+  ollamaModel: string;
+  cloudProviderPreset: string;
+  cloudProviderName: string;
+  cloudBaseUrl: string;
+  cloudModelId: string;
+}
+
+export interface ProviderTestResult {
+  mode: AiProviderMode;
+  state: ProviderConnectionState;
+  providerName: string;
+  baseUrl: string;
+  model: string;
+  availableModels?: string[];
+  message: string;
+  checkedAt: string;
+}
+
+export interface RuntimeSettingsResponse extends PersistedRuntimeSettings {
+  minDurationMinutes: number;
+  maxDurationMinutes: number;
+  defaultDurationMinutes: number;
+  cloudApiKeyConfigured: boolean;
+  cloudApiKeySource: "session_memory" | "env" | "none";
+  cloudCredentialStorage: "session_memory";
+  effectiveProvider: string;
+  effectiveModel: string;
+  presets: CloudProviderPreset[];
+  lastTestResult: ProviderTestResult | null;
+}
+
+export interface OllamaModelsResult {
+  available: boolean;
+  baseUrl: string;
+  models: string[];
+  details: string;
+}
 
 export interface SonarQubeProjectConfig {
   projectKey: string;
@@ -120,6 +181,7 @@ export interface NightShiftRun {
   config: NightShiftConfig;
   startedAt: string;
   finishedAt?: string;
+  deadlineAt?: string;
   issuesDiscovered: number;
   fixesProposed: number;
   testsPassed: number;
@@ -215,10 +277,42 @@ export interface ToolProbeStatus {
   details: string;
 }
 
+export type SonarQubeAuthMode = "authenticated" | "public_read_only" | "unconfigured";
+
+export type SonarQubeAuthCheckState = "verified" | "invalid" | "missing" | "not_checked";
+
+export type SonarQubeProjectAccessState =
+  | "accessible"
+  | "inaccessible"
+  | "unconfigured"
+  | "not_checked";
+
+export type SonarQubeAnalysisCapability =
+  | "branch_and_main"
+  | "main_only_ci_secret"
+  | "unavailable";
+
+export interface SonarQubeCapabilityStatus {
+  tokenConfigured: boolean;
+  publicReadOnlyEnabled: boolean;
+  projectKeyConfigured: boolean;
+  accessMode: SonarQubeAuthMode;
+  authenticatedAccess: SonarQubeAuthCheckState;
+  publicReadAccess: "available" | "unavailable";
+  projectAccessibility: SonarQubeProjectAccessState;
+  analysisCapability: SonarQubeAnalysisCapability;
+  ciTokenSource: "github_actions_secret:SONAR_TOKEN";
+  freeTierMainOnly: boolean;
+  qualityGateStatus?: QualityGateStatus;
+}
+
 export interface CredentialStatus {
   githubConfigured: boolean;
   sonarQubeConfigured: boolean;
+  sonarQubeTokenConfigured?: boolean;
+  sonarQubePublicReadOnly?: boolean;
   sonarQubeHostUrl: string;
+  sonarQubeStatus?: SonarQubeCapabilityStatus;
   llmProviderConfigured: boolean;
   llmProvider: string;
 }
@@ -307,6 +401,14 @@ export interface SonarQubeConnectionStatus {
   mcpToolsCount: number;
   readOnlyTools: string[];
   error?: string;
+  accessMode?: SonarQubeAuthMode;
+  tokenConfigured?: boolean;
+  publicReadOnlyEnabled?: boolean;
+  authenticatedAccess?: SonarQubeAuthCheckState;
+  publicReadAccess?: "available" | "unavailable";
+  projectAccessibility?: SonarQubeProjectAccessState;
+  analysisCapability?: SonarQubeAnalysisCapability;
+  qualityGateStatus?: QualityGateStatus;
 }
 
 export interface IntegrationsStatusPayload {

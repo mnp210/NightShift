@@ -260,4 +260,108 @@ describe("@reponight/api Phase 2 endpoints", () => {
       });
     });
   });
+
+  it("disables x-powered-by and returns clean JSON 400 for malformed JSON bodies", async () => {
+    const res = await fetch(`${baseUrl}/api/repositories`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: "{bad json"
+    });
+    expect(res.status).toBe(400);
+    expect(res.headers.get("x-powered-by")).toBeNull();
+    const body = (await res.json()) as { error?: string };
+    expect(body.error).toBe("Invalid JSON request body.");
+  });
+
+  it("preserves schedule taskTypes on partial PATCH updates and enforces allowlist on POST /api/schedules", async () => {
+    const store = new RepoNightStateStore(
+      path.join(tempDir, "runs-sched"),
+      path.join(tempDir, "reports-sched")
+    );
+    store.upsertRepository({
+      id: "allowed-repo",
+      owner: "acme",
+      name: "service",
+      fullName: "acme/service",
+      defaultBranch: "main",
+      htmlUrl: "https://github.com/acme/service",
+      connectedAt: new Date().toISOString(),
+      sonarQube: null,
+      openIssuesCount: 0,
+      sonarFindingsCount: 0
+    });
+    store.upsertRepository({
+      id: "disallowed-repo",
+      owner: "other",
+      name: "forbidden",
+      fullName: "other/forbidden",
+      defaultBranch: "main",
+      htmlUrl: "https://github.com/other/forbidden",
+      connectedAt: new Date().toISOString(),
+      sonarQube: null,
+      openIssuesCount: 0,
+      sonarFindingsCount: 0
+    });
+
+    const schedApp = createApp({
+      config: loadConfig(
+        {
+          NODE_ENV: "test",
+          REPONIGHT_REPO_ALLOWLIST: "acme/service"
+        },
+        process.cwd()
+      ),
+      stateStore: store,
+      githubService: mockGitHub,
+      sonarQubeService: mockSonar
+    });
+
+    await new Promise<void>((resolve, reject) => {
+      const server = schedApp.listen(0, "127.0.0.1", async () => {
+        try {
+          const addr = server.address() as AddressInfo;
+          const url = `http://127.0.0.1:${addr.port}`;
+
+          const blocked = await fetch(`${url}/api/schedules`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              repositoryId: "disallowed-repo",
+              cronExpression: "0 2 * * *"
+            })
+          });
+          expect(blocked.status).toBe(403);
+
+          const createdRes = await fetch(`${url}/api/schedules`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              repositoryId: "allowed-repo",
+              cronExpression: "0 2 * * *",
+              taskTypes: ["bug", "code_smell"]
+            })
+          });
+          expect(createdRes.status).toBe(201);
+          const created = (await createdRes.json()) as { id: string; taskTypes: string[] };
+          expect(created.taskTypes).toEqual(["bug", "code_smell"]);
+
+          const patchedRes = await fetch(`${url}/api/schedules/${created.id}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ enabled: false })
+          });
+          expect(patchedRes.status).toBe(200);
+          const patched = (await patchedRes.json()) as { enabled: boolean; taskTypes: string[] };
+          expect(patched.enabled).toBe(false);
+          expect(patched.taskTypes).toEqual(["bug", "code_smell"]);
+
+          resolve();
+        } catch (err) {
+          reject(err);
+        } finally {
+          server.close();
+        }
+      });
+    });
+  });
 });

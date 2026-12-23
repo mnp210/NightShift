@@ -4,9 +4,13 @@ import path from "node:path";
 import { z } from "zod";
 import {
   AGENT_DESCRIPTORS,
+  CLOUD_PROVIDER_PRESETS,
+  DEMO_DURATION_DEFAULT_MINUTES,
+  DEMO_DURATION_MAX_MINUTES,
+  DEMO_DURATION_MIN_MINUTES,
   REPONIGHT_VERSION,
   SAFETY_POLICY,
-  buildTirionProviderEnv,
+  materializeRuntimeTirionEnv,
   getSanitizedCredentialStatus,
   loadConfig,
   redactErrorMessage,
@@ -18,16 +22,19 @@ import {
   type RepositoryDetailsPayload,
   type SonarQubeProjectConfig
 } from "@reponight/shared";
-import { RepoNightStateStore } from "@reponight/persistence";
+import { RepoNightStateStore, RuntimeSettingsStore } from "@reponight/persistence";
 import {
   GitHubIntegrationError,
   GitHubService,
   SonarQubeIntegrationError,
   SonarQubeService,
   isRepositoryAllowed,
+  listOllamaModels,
   parseGitHubFullName,
   probeGitCli,
-  probeTirionCli
+  probeOllama,
+  probeTirionCli,
+  testOpenAiCompatibleProvider
 } from "@reponight/integrations";
 import {
   getOmegaCapabilitiesSummary,
@@ -42,8 +49,10 @@ import {
 export interface CreateAppOptions {
   config?: RepoNightConfig;
   stateStore?: RepoNightStateStore;
+  runtimeSettingsStore?: RuntimeSettingsStore;
   githubService?: GitHubIntegrationPort;
   sonarQubeService?: SonarQubeIntegrationPort;
+  fetchImpl?: typeof fetch;
 }
 
 const connectRepositorySchema = z.object({
@@ -56,6 +65,19 @@ const updateSonarAssociationSchema = z.object({
   projectKey: z.string().trim().nullable(),
   organization: z.string().trim().optional()
 });
+
+const optionalHttpUrlSchema = z
+  .string()
+  .trim()
+  .refine((value) => value === "" || /^https?:\/\/[^\s]+$/i.test(value), {
+    message: "Enter a valid http:// or https:// URL."
+  });
+const cloudProviderPresetSchema = z
+  .string()
+  .trim()
+  .refine((value) => CLOUD_PROVIDER_PRESETS.some((preset) => preset.id === value), {
+    message: "Unknown cloud provider preset."
+  });
 
 function parsePaginationParam(raw: unknown, fallback: number, min: number, max: number): number {
   const value = Number(raw);
@@ -91,6 +113,17 @@ export function createApp(options: CreateAppOptions = {}): Express {
     options.stateStore ??
     new RepoNightStateStore(config.resolvedDataDir, config.resolvedReportsDir);
 
+  const runtimeSettingsStore =
+    options.runtimeSettingsStore ??
+    new RuntimeSettingsStore(config.resolvedDataDir, {
+      runDurationMinutes: DEMO_DURATION_DEFAULT_MINUTES,
+      aiProviderMode: "ollama",
+      ollamaBaseUrl: config.OLLAMA_BASE_URL,
+      ollamaModel: config.OMEGA_MODEL_ID
+    });
+
+  const fetchImpl = options.fetchImpl ?? fetch;
+
   const githubService: GitHubIntegrationPort =
     options.githubService ??
     new GitHubService({
@@ -105,10 +138,35 @@ export function createApp(options: CreateAppOptions = {}): Express {
       mcpUrl: config.SONARQUBE_MCP_URL,
       organization: config.SONARQUBE_ORGANIZATION,
       projectKey: config.SONARQUBE_PROJECT_KEY,
-      publicReadOnly: config.SONARQUBE_PUBLIC_READ_ONLY
+      publicReadOnly: config.SONARQUBE_PUBLIC_READ_ONLY,
+      freeTier: config.SONARQUBE_FREE_TIER
     });
 
   const checkpointDir = path.join(config.resolvedDataDir, "checkpoints");
+
+  const resolveRuntimeProvider = () => {
+    const resolved = materializeRuntimeTirionEnv(
+      config.resolvedDataDir,
+      config,
+      runtimeSettingsStore.getSettings(),
+      runtimeSettingsStore.getSessionCloudApiKey()
+    );
+    return {
+      provider: resolved.provider,
+      omegaModelProvider: resolved.provider,
+      omegaModelId: resolved.modelId,
+      ollamaBaseUrl: resolved.ollamaBaseUrl,
+      tirionProviderEnv: resolved.env,
+      secrets: resolved.secrets
+    };
+  };
+
+  let initialTirionProviderEnv: Record<string, string> = {};
+  try {
+    initialTirionProviderEnv = resolveRuntimeProvider().tirionProviderEnv;
+  } catch {
+    initialTirionProviderEnv = {};
+  }
 
   const workflowEngine = new DurableWorkflowEngine(
     config.resolvedDataDir,
@@ -124,7 +182,17 @@ export function createApp(options: CreateAppOptions = {}): Express {
       tirionTimeoutSeconds: config.TIRION_TIMEOUT_SECONDS,
       tirionMaxAttempts: config.TIRION_MAX_ATTEMPTS,
       tirionInheritEnv: false,
-      tirionProviderEnv: buildTirionProviderEnv(config),
+      tirionProviderEnv: initialTirionProviderEnv,
+      getDynamicRuntimeConfig: () => {
+        const resolved = resolveRuntimeProvider();
+        return {
+          omegaModelProvider: resolved.omegaModelProvider,
+          omegaModelId: resolved.omegaModelId,
+          ollamaBaseUrl: resolved.ollamaBaseUrl,
+          tirionProviderEnv: resolved.tirionProviderEnv,
+          secrets: [...knownSecrets, ...resolved.secrets]
+        };
+      },
       omegaModelProvider: config.OMEGA_MODEL_PROVIDER,
       omegaModelId: config.OMEGA_MODEL_ID,
       ollamaBaseUrl: config.OLLAMA_BASE_URL,
@@ -142,6 +210,7 @@ export function createApp(options: CreateAppOptions = {}): Express {
   );
 
   const app = express();
+  app.disable("x-powered-by");
 
   app.use(
     cors({
@@ -524,15 +593,15 @@ export function createApp(options: CreateAppOptions = {}): Express {
         maxDurationMinutes: z
           .coerce.number()
           .int()
-          .min(5)
-          .max(480)
+          .min(DEMO_DURATION_MIN_MINUTES)
+          .max(DEMO_DURATION_MAX_MINUTES)
           .optional()
       })
       .safeParse(req.body);
 
     if (!parsedBody.success) {
       res.status(400).json({
-        error: parsedBody.error.issues[0]?.message ?? "Invalid start request."
+        error: parsedBody.error.issues[0]?.message ?? `Duration must be between ${DEMO_DURATION_MIN_MINUTES} and ${DEMO_DURATION_MAX_MINUTES} minutes.`
       });
       return;
     }
@@ -550,13 +619,16 @@ export function createApp(options: CreateAppOptions = {}): Express {
       return;
     }
 
+    const effectiveDuration =
+      parsedBody.data.maxDurationMinutes ?? runtimeSettingsStore.getSettings().runDurationMinutes;
+
     try {
       const run = workflowEngine.createRun({
         repositoryId: repo.id,
         repositoryFullName: repo.fullName,
         taskTypes: (parsedBody.data.taskTypes ?? []) as import("@reponight/shared").MaintenanceTaskKind[],
         maxFixes: parsedBody.data.maxFixes,
-        maxDurationMinutes: parsedBody.data.maxDurationMinutes
+        maxDurationMinutes: effectiveDuration
       });
       const result = await workflowEngine.startRun(run.id);
       res.status(201).json({
@@ -667,6 +739,13 @@ export function createApp(options: CreateAppOptions = {}): Express {
       return;
     }
 
+    if (!isRepositoryAllowed(repo.fullName, config.repoAllowlist)) {
+      res.status(403).json({
+        error: `Repository '${repo.fullName}' is not included in REPONIGHT_REPO_ALLOWLIST.`
+      });
+      return;
+    }
+
     try {
       const schedule = scheduleService.createSchedule({
         repositoryId: repo.id,
@@ -728,7 +807,9 @@ export function createApp(options: CreateAppOptions = {}): Express {
       const schedule = scheduleService.updateSchedule(getParam(req, "id"), {
         cronExpression: parsedBody.data.cronExpression,
         timezone: parsedBody.data.timezone,
-        taskTypes: (parsedBody.data.taskTypes ?? []) as import("@reponight/shared").MaintenanceTaskKind[],
+        ...(parsedBody.data.taskTypes !== undefined
+          ? { taskTypes: parsedBody.data.taskTypes as import("@reponight/shared").MaintenanceTaskKind[] }
+          : {}),
         maxFixes: parsedBody.data.maxFixes,
         maxDurationMinutes: parsedBody.data.maxDurationMinutes,
         enabled: parsedBody.data.enabled,
@@ -786,6 +867,153 @@ export function createApp(options: CreateAppOptions = {}): Express {
     res.status(200).json(result);
   });
 
+  // ------------------------------------------------------------------
+  // Runtime Settings (Run Duration 5-10m + AI Provider Settings)
+  // ------------------------------------------------------------------
+  app.get("/api/settings", (_req: Request, res: Response) => {
+    res.status(200).json(runtimeSettingsStore.toResponse());
+  });
+
+  app.put("/api/settings", (req: Request, res: Response) => {
+    const parsedBody = z
+      .object({
+        runDurationMinutes: z
+          .coerce.number()
+          .int()
+          .min(DEMO_DURATION_MIN_MINUTES, `Run duration must be at least ${DEMO_DURATION_MIN_MINUTES} minutes.`)
+          .max(DEMO_DURATION_MAX_MINUTES, `Run duration cannot exceed ${DEMO_DURATION_MAX_MINUTES} minutes.`)
+          .optional(),
+        aiProviderMode: z.enum(["ollama", "cloud"]).optional(),
+        ollamaBaseUrl: optionalHttpUrlSchema.optional(),
+        ollamaModel: z.string().trim().min(1).optional(),
+        cloudProviderPreset: cloudProviderPresetSchema.optional(),
+        cloudProviderName: z.string().trim().optional(),
+        cloudBaseUrl: optionalHttpUrlSchema.optional(),
+        cloudModelId: z.string().trim().optional(),
+        cloudApiKey: z.string().optional()
+      })
+      .safeParse(req.body);
+
+    if (!parsedBody.success) {
+      res.status(400).json({
+        error: parsedBody.error.issues[0]?.message ?? "Invalid settings payload."
+      });
+      return;
+    }
+
+    const { cloudApiKey, ...nonSecretPatch } = parsedBody.data;
+    const prev = runtimeSettingsStore.getSettings();
+    runtimeSettingsStore.updateSettings(nonSecretPatch);
+
+    // Store cloud API key strictly in session memory (NEVER written to disk or echoed back).
+    if (typeof cloudApiKey === "string" && cloudApiKey.trim().length > 0) {
+      runtimeSettingsStore.setSessionCloudApiKey(cloudApiKey.trim());
+    }
+
+    // Saving new provider settings invalidates previous connection status so we never show fake "connected".
+    const providerChanged =
+      (nonSecretPatch.aiProviderMode && nonSecretPatch.aiProviderMode !== prev.aiProviderMode) ||
+      (nonSecretPatch.ollamaBaseUrl && nonSecretPatch.ollamaBaseUrl !== prev.ollamaBaseUrl) ||
+      (nonSecretPatch.ollamaModel && nonSecretPatch.ollamaModel !== prev.ollamaModel) ||
+      (nonSecretPatch.cloudBaseUrl && nonSecretPatch.cloudBaseUrl !== prev.cloudBaseUrl) ||
+      (nonSecretPatch.cloudModelId && nonSecretPatch.cloudModelId !== prev.cloudModelId) ||
+      Boolean(cloudApiKey && cloudApiKey.trim().length > 0);
+    if (providerChanged) {
+      runtimeSettingsStore.setLastTestResult(null);
+    }
+
+    res.status(200).json(runtimeSettingsStore.toResponse());
+  });
+
+  app.delete("/api/settings/cloud-key", (_req: Request, res: Response) => {
+    runtimeSettingsStore.clearSessionCloudApiKey();
+    res.status(200).json(runtimeSettingsStore.toResponse());
+  });
+
+  app.get("/api/settings/ollama/models", async (req: Request, res: Response) => {
+    const baseUrl =
+      typeof req.query.baseUrl === "string" && req.query.baseUrl.trim()
+        ? req.query.baseUrl.trim()
+        : runtimeSettingsStore.getSettings().ollamaBaseUrl;
+    const result = await listOllamaModels(baseUrl, fetchImpl);
+    res.status(200).json(result);
+  });
+
+  app.post("/api/settings/test-provider", async (req: Request, res: Response) => {
+    const parsedBody = z
+      .object({
+        mode: z.enum(["ollama", "cloud"]).optional(),
+        ollamaBaseUrl: optionalHttpUrlSchema.optional(),
+        ollamaModel: z.string().trim().optional(),
+        cloudProviderPreset: cloudProviderPresetSchema.optional(),
+        cloudProviderName: z.string().trim().optional(),
+        cloudBaseUrl: optionalHttpUrlSchema.optional(),
+        cloudModelId: z.string().trim().optional(),
+        cloudApiKey: z.string().optional()
+      })
+      .safeParse(req.body ?? {});
+
+    if (!parsedBody.success) {
+      res.status(400).json({
+        error: parsedBody.error.issues[0]?.message ?? "Invalid provider test request."
+      });
+      return;
+    }
+
+    const current = runtimeSettingsStore.getSettings();
+    const mode = parsedBody.data.mode ?? current.aiProviderMode;
+
+    if (mode === "ollama") {
+      const baseUrl = parsedBody.data.ollamaBaseUrl || current.ollamaBaseUrl;
+      const model = parsedBody.data.ollamaModel || current.ollamaModel;
+      const [probe, listed] = await Promise.all([
+        probeOllama(baseUrl, model, fetchImpl),
+        listOllamaModels(baseUrl, fetchImpl)
+      ]);
+      const result: import("@reponight/shared").ProviderTestResult = {
+        mode: "ollama",
+        state: !probe.available
+          ? "disconnected"
+          : probe.modelAvailable
+            ? "connected"
+            : "model_unavailable",
+        providerName: "Ollama (Local)",
+        baseUrl,
+        model,
+        availableModels: listed.models,
+        message: probe.details,
+        checkedAt: new Date().toISOString()
+      };
+      runtimeSettingsStore.setLastTestResult(result);
+      res.status(200).json(result);
+      return;
+    }
+
+    const presetId = parsedBody.data.cloudProviderPreset || current.cloudProviderPreset;
+    const preset =
+      CLOUD_PROVIDER_PRESETS.find((item) => item.id === presetId) ??
+      CLOUD_PROVIDER_PRESETS[CLOUD_PROVIDER_PRESETS.length - 1]!;
+    const providerName = parsedBody.data.cloudProviderName || current.cloudProviderName || preset.label;
+    const baseUrl = parsedBody.data.cloudBaseUrl || current.cloudBaseUrl || preset.baseUrl;
+    const modelId = parsedBody.data.cloudModelId ?? current.cloudModelId;
+    const submittedKey = parsedBody.data.cloudApiKey?.trim() || "";
+    const apiKey =
+      submittedKey ||
+      runtimeSettingsStore.getSessionCloudApiKey() ||
+      process.env[preset.envVar]?.trim() ||
+      "";
+
+    const result = await testOpenAiCompatibleProvider({
+      providerName,
+      baseUrl,
+      apiKey,
+      modelId,
+      fetchFn: fetchImpl
+    });
+    runtimeSettingsStore.setLastTestResult(result);
+    res.status(200).json(result);
+  });
+
   app.get("/api/reports", (_req: Request, res: Response) => {
     res.status(200).json({
       reports: stateStore.listMorningReports()
@@ -795,6 +1023,33 @@ export function createApp(options: CreateAppOptions = {}): Express {
   app.use("/api", (_req: Request, res: Response) => {
     res.status(404).json({ error: "API route not found" });
   });
+
+  app.use(
+    (
+      err: Error & { status?: number; statusCode?: number; type?: string },
+      _req: Request,
+      res: Response,
+      _next: express.NextFunction
+    ) => {
+      if (err?.type === "entity.parse.failed") {
+        res.status(400).json({ error: "Invalid JSON request body." });
+        return;
+      }
+      if (err?.type === "entity.too.large") {
+        res.status(413).json({ error: "Request body exceeds 1 MB limit." });
+        return;
+      }
+      const status =
+        typeof err?.statusCode === "number"
+          ? err.statusCode
+          : typeof err?.status === "number"
+            ? err.status
+            : 500;
+      res.status(status).json({
+        error: redactErrorMessage(err, knownSecrets)
+      });
+    }
+  );
 
   return app;
 }

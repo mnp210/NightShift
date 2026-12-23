@@ -9,8 +9,8 @@
  * - With --resume --run-id <id>: resumes that specific run.
  */
 import path from "node:path";
-import { buildTirionProviderEnv, loadConfig } from "@reponight/shared";
-import { RepoNightStateStore } from "@reponight/persistence";
+import { loadConfig, materializeRuntimeTirionEnv } from "@reponight/shared";
+import { RepoNightStateStore, RuntimeSettingsStore } from "@reponight/persistence";
 import { DurableWorkflowEngine } from "@reponight/orchestration";
 import { GitHubService, SonarQubeService } from "@reponight/integrations";
 
@@ -36,6 +36,17 @@ async function main(): Promise<void> {
   const config = loadConfig();
   const stateStore = new RepoNightStateStore(config.resolvedDataDir, config.resolvedReportsDir);
   const checkpointDir = path.join(config.resolvedDataDir, "checkpoints");
+  const runtimeSettingsStore = new RuntimeSettingsStore(config.resolvedDataDir, {
+    aiProviderMode: "ollama",
+    ollamaBaseUrl: config.OLLAMA_BASE_URL,
+    ollamaModel: config.OMEGA_MODEL_ID
+  });
+  const resolvedProvider = materializeRuntimeTirionEnv(
+    config.resolvedDataDir,
+    config,
+    runtimeSettingsStore.getSettings(),
+    runtimeSettingsStore.getSessionCloudApiKey()
+  );
 
   const github = new GitHubService({ token: config.GITHUB_TOKEN });
   const sonarqube = new SonarQubeService({
@@ -58,10 +69,25 @@ async function main(): Promise<void> {
     tirionTimeoutSeconds: config.TIRION_TIMEOUT_SECONDS,
     tirionMaxAttempts: config.TIRION_MAX_ATTEMPTS,
     tirionInheritEnv: false,
-    tirionProviderEnv: buildTirionProviderEnv(config),
-    omegaModelProvider: config.OMEGA_MODEL_PROVIDER,
-    omegaModelId: config.OMEGA_MODEL_ID,
-    ollamaBaseUrl: config.OLLAMA_BASE_URL,
+    tirionProviderEnv: resolvedProvider.env,
+    getDynamicRuntimeConfig: () => {
+      const resolved = materializeRuntimeTirionEnv(
+        config.resolvedDataDir,
+        config,
+        runtimeSettingsStore.getSettings(),
+        runtimeSettingsStore.getSessionCloudApiKey()
+      );
+      return {
+        omegaModelProvider: resolved.provider,
+        omegaModelId: resolved.modelId,
+        ollamaBaseUrl: resolved.ollamaBaseUrl,
+        tirionProviderEnv: resolved.env,
+        secrets: resolved.secrets
+      };
+    },
+    omegaModelProvider: resolvedProvider.provider,
+    omegaModelId: resolvedProvider.modelId,
+    ollamaBaseUrl: resolvedProvider.ollamaBaseUrl,
     sonarqubeFreeTier: config.SONARQUBE_FREE_TIER,
     reportsDir: config.resolvedReportsDir,
     logsDir: config.resolvedDataDir,
@@ -151,12 +177,24 @@ async function main(): Promise<void> {
     stateStore.upsertRepository(connection);
 
     const maxFixes = typeof flags["max-fixes"] === "string" ? Number(flags["max-fixes"]) : config.NIGHT_SHIFT_MAX_FIXES;
+    let durationMinutes = runtimeSettingsStore.getSettings().runDurationMinutes;
+    if (typeof flags.minutes === "string") {
+      durationMinutes = Number(flags.minutes);
+      if (!Number.isFinite(durationMinutes) || durationMinutes < 5 || durationMinutes > 480) {
+        console.error("--minutes must be between 5 and 480.");
+        process.exitCode = 1;
+        return;
+      }
+    }
     const run = engine.createRun({
       repositoryId: connection.id,
       repositoryFullName: connection.fullName,
-      maxFixes: Number.isFinite(maxFixes) && maxFixes > 0 ? maxFixes : 1
+      maxFixes: Number.isFinite(maxFixes) && maxFixes > 0 ? maxFixes : 1,
+      maxDurationMinutes: Math.round(durationMinutes)
     });
-    console.log(`Started run ${run.id} (branch ${run.branchName})`);
+    console.log(
+      `Started run ${run.id} (branch ${run.branchName}, duration ${Math.round(durationMinutes)}m, provider ${resolvedProvider.provider}/${resolvedProvider.modelId})`
+    );
     await engine.startRun(run.id);
     const finished = await engine.waitForRun(run.id, 30 * 60 * 1000);
     console.log(

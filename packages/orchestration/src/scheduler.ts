@@ -1,5 +1,6 @@
 import { mkdirSync, writeFileSync, renameSync, existsSync, readFileSync } from "node:fs";
 import path from "node:path";
+import { DEMO_DURATION_DEFAULT_MINUTES } from "@reponight/shared";
 import { RepoNightStateStore } from "@reponight/persistence";
 import {
   classifyFailure,
@@ -77,7 +78,7 @@ export class ScheduleService {
       timezone: input.timezone,
       taskTypes: input.taskTypes ?? ["bug", "code_smell"],
       maxFixes: input.maxFixes ?? 5,
-      maxDurationMinutes: input.maxDurationMinutes ?? 60,
+      maxDurationMinutes: input.maxDurationMinutes ?? DEMO_DURATION_DEFAULT_MINUTES,
       enabled: true,
       lastRunAt: undefined,
       nextRunAt: this.computeNextRunAt(input.cronExpression, input.timezone, new Date()),
@@ -202,7 +203,11 @@ export class ScheduleService {
     this.shuttingDown = false;
 
     // Recover missed schedules per policy (only if process was down).
-    this.recoverMissedSchedules();
+    void this.recoverMissedSchedules().catch((error: unknown) => {
+      process.stderr.write(
+        `[scheduler] missed-schedule recovery failed: ${error instanceof Error ? error.message : String(error)}\n`
+      );
+    });
 
     this.timer = setInterval(() => {
       if (this.shuttingDown) {

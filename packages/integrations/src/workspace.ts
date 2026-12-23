@@ -82,7 +82,12 @@ export function isRepositoryInAllowlist(
 }
 
 export function sanitizeBranchSegment(value: string): string {
-  return value.replace(/[^A-Za-z0-9._-]+/g, "-").replace(/^-+|-+$/g, "") || "run";
+  const replaced = value.replace(/[^A-Za-z0-9._-]+/g, "-");
+  let start = 0;
+  let end = replaced.length;
+  while (start < end && replaced[start] === "-") start += 1;
+  while (end > start && replaced[end - 1] === "-") end -= 1;
+  return replaced.slice(start, end) || "run";
 }
 
 export async function getGitBranch(repoPath: string): Promise<string> {
@@ -256,7 +261,7 @@ export async function getChangedFiles(repoPath: string, baseCommit?: string | nu
       if (line.trim()) files.add(line.trim());
     }
   }
-  return Array.from(files).sort();
+  return Array.from(files).sort((a, b) => a.localeCompare(b));
 }
 
 export async function runGitDiffCheck(repoPath: string): Promise<boolean> {

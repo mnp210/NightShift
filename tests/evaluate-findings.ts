@@ -40,12 +40,11 @@ async function main() {
   };
   const issues = data.issues ?? [];
 
-  const totalFindings = sanitizeTotalFindings(data.total);
-  console.log(
-    totalFindings !== null
-      ? `Total findings: ${totalFindings}\n`
-      : "Total findings: (invalid)\n"
-  );
+  let totalFindings = 0;
+  for (const issue of issues) {
+    if (issue) totalFindings += 1;
+  }
+  console.log(`Total findings returned: ${totalFindings}\n`);
 
   // Required checks - simulating what the engine would detect in a workspace
   // that has the NightShift repo cloned (it has a package.json with test script)

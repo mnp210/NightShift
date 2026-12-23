@@ -29,6 +29,8 @@ reports/**/*.tmp
 runs/checkpoints/omega-workflow-runs.json*
 # Temporary local workspaces
 runs/workspace/
+# Generated per-run Tirion provider home (contains no secrets)
+runs/tirion-home/
 
 # OS & editor
 .DS_Store

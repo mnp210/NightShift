@@ -5,9 +5,12 @@ import type {
   IntegrationsStatusPayload,
   MorningReport,
   NightShiftsResponse,
+  OllamaModelsResult,
   PaginatedResult,
+  ProviderTestResult,
   RepositoryConnection,
   RepositoryDetailsPayload,
+  RuntimeSettingsResponse,
   SonarQubeProjectSummary
 } from "./types.js";
 
@@ -134,5 +137,43 @@ export const apiClient = {
     fetchJson<{ stopped: boolean }>(`/api/night-shifts/${encodeURIComponent(runId)}/stop`, {
       method: "POST"
     }),
-  getReports: () => fetchJson<{ reports: MorningReport[] }>("/api/reports")
+  getReports: () => fetchJson<{ reports: MorningReport[] }>("/api/reports"),
+  getSettings: () => fetchJson<RuntimeSettingsResponse>("/api/settings"),
+  saveSettings: (payload: {
+    runDurationMinutes?: number;
+    aiProviderMode?: "ollama" | "cloud";
+    ollamaBaseUrl?: string;
+    ollamaModel?: string;
+    cloudProviderPreset?: string;
+    cloudProviderName?: string;
+    cloudBaseUrl?: string;
+    cloudModelId?: string;
+    cloudApiKey?: string;
+  }) =>
+    fetchJson<RuntimeSettingsResponse>("/api/settings", {
+      method: "PUT",
+      body: JSON.stringify(payload)
+    }),
+  clearCloudApiKey: () =>
+    fetchJson<RuntimeSettingsResponse>("/api/settings/cloud-key", {
+      method: "DELETE"
+    }),
+  listOllamaModels: (baseUrl?: string) =>
+    fetchJson<OllamaModelsResult>(
+      `/api/settings/ollama/models${buildQueryString({ baseUrl })}`
+    ),
+  testProviderConnection: (payload: {
+    mode: "ollama" | "cloud";
+    ollamaBaseUrl?: string;
+    ollamaModel?: string;
+    cloudProviderPreset?: string;
+    cloudProviderName?: string;
+    cloudBaseUrl?: string;
+    cloudModelId?: string;
+    cloudApiKey?: string;
+  }) =>
+    fetchJson<ProviderTestResult>("/api/settings/test-provider", {
+      method: "POST",
+      body: JSON.stringify(payload)
+    })
 };

@@ -2,6 +2,8 @@
 
 **Autonomous overnight GitHub repository maintenance platform powered by Future AGI Omega, Tirion CLI, local Ollama (`qwen3:4b-instruct`), and SonarQube Cloud.**
 
+**SonarQube Cloud project:** https://sonarcloud.io/project/overview?id=mnp210_NightShift
+
 RepoNight connects allowlisted GitHub repositories, runs a bounded six-agent maintenance workflow orchestrated by **Future AGI Omega**, invokes **Tirion CLI (Sonar)** as the coding worker against a local **Ollama** model (`qwen3:4b-instruct`, `temperature = 0`, `num_ctx = 16384`), verifies changes with repository tests and **SonarQube Cloud** (fail-closed when branch-scoped verification is unavailable), writes structured run logs in `runs/`, survives forced process termination, and produces honest morning reports in `reports/` and the **RepoNight 2.0** web dashboard.
 
 RepoNight **never auto-merges**, **never edits the default branch directly**, and **never runs untrusted commands from issue bodies**.
@@ -49,7 +51,7 @@ Completed-step checkpoints are saved after every step, and full state is atomica
 RepoNight
 ├── apps/
 │   ├── api/                    # Express API: health, dashboard, repos, runs, resume, reports
-│   └── web/                    # RepoNight 2.0 React + Vite + Tailwind v4 Operations Console
+│   └── web/                    # RepoNight 3.0 React + Vite + Tailwind v4 Operations Console (Warm Carbon & Signal Amber)
 ├── packages/
 │   ├── shared/                 # Domain types, Zod config, repo-path safety, secret redaction
 │   ├── persistence/            # Atomic JSON stores, state repository, RunLogger (JSONL), Omega memory
@@ -117,19 +119,21 @@ tirion config explain model_profiles.local.temperature
 
 ---
 
-## RepoNight 2.0 Frontend (`apps/web/`)
+## RepoNight 3.0 Frontend (`apps/web/`)
 
 Built with **React**, **Vite**, and **Tailwind CSS v4** following [DESIGN.md](./DESIGN.md):
 
-- Refined dark developer operations console (`#0B0E14` surface, `#10141D` chrome, `#151A25` elevated cards, `#232B3B` hairlines, `#22D3EE` cyan accent, `Inter` + `JetBrains Mono`, `tabular-nums`, zero violet/purple, zero `backdrop-blur`).
+- Original **Warm Carbon & Signal Amber** operations console (`#0C0C0E` canvas, `#111114` chrome, `#16161A` panels, `#27272D` hairlines, `#E8A23B` Signal Amber accent, `Space Grotesk` + `IBM Plex Sans` + `IBM Plex Mono`, `tabular-nums`, sticky `240px` rail, zero violet/purple, zero `backdrop-blur`).
 - **5 views:**
-  1. **Operations Overview (`DashboardSection.tsx`)** — latest execution summary, 7-cell metrics strip, 6-role Agent Pipeline Activity, Execution Timeline, Repository Health, Recent Executions.
-  2. **Repositories (`RepositoriesSection.tsx`)** — GitHub + SonarQube connection cards, search/filter toolbar, split table + inspector, `SAFE FOR ISOLATED MAINTENANCE` banner.
-  3. **Night Shift Control Center (`ControlCenterSection.tsx`)** — run configuration, 5-rule guardrails checklist, live Start/Stop actions, honest `Resume: CLI daemon only (--daemon-id)` indicator, scrollable event log.
-  4. **Morning Reports (`MorningReportSection.tsx`)** — valid-report filter, 8-cell strictly separated metrics breakdown, honest SonarQube main-baseline vs branch-scoped banner, test results, pull requests, human intervention items.
-  5. **Settings (`SettingsSection.tsx`)** — read-only `ENV-MANAGED` runtime, toolchain probe, and safety policy view (zero secrets exposed).
+  1. **Operations (`DashboardSection.tsx`)** — editorial hero band with dot-grid ground (`.rn-hero-ground`), connected 6-stage Agent Orchestration pipeline, asymmetric metrics ledger, activity timeline with expandable diagnostics, separated `Current Host Runtime` (incl. 3 separate SonarQube rows) vs `Historical Run Snapshot` health panel, Recent Executions table.
+  2. **Repositories (`RepositoriesSection.tsx`)** — `Repository Control` header, inline summary strip, dual Octokit / SonarQube Cloud integration strip, searchable/filterable master-detail table (`8/4` split) with live `Inspect` drawer.
+  3. **Control Center (`ControlCenterSection.tsx`)** — automation console split, `aria-pressed` task scope toggles, guardrails checklist, Start/Stop actions, honest `Resume: CLI daemon only (--daemon-id)` note, `LATEST RUN · HISTORICAL` telemetry, bounded event log.
+  4. **Morning Reports (`MorningReportSection.tsx`)** — engineering audit record, accurate `FAILED` vs `COMPLETED` verdicts, two-tier Discovery vs Outcomes ledger, amber `NOT_CONFIGURED`/`NONE`/`WARN` gate badge, expandable stderr diagnostics.
+  5. **Settings (`SettingsSection.tsx`)** — demo run duration selector (5–10 minutes, default 8), AI Model configuration (Local Ollama or OpenAI-compatible Cloud API with Test Connection / Save / Clear Key, masked key + Show/Hide), current status strip, and the read-only **5-state SonarQube Cloud Status** probe (`Public Read Access`, `Authenticated Access`, `Project Accessibility`, `Analysis Capability`, `Quality-Gate Status`).
 - **Offline resilience:** `apps/web/src/api.ts` reads `response.text()` before parsing JSON so empty proxy `502`/`503`/`504` responses display clear offline errors instead of `SyntaxError`.
-- **Screenshots:** 9 captures under `docs/screenshots/` (`1024x768`, `1366x768`, `1440x900`, `1600x900`).
+- **Screenshots:** `docs/screenshots/v3.0/` (latest) and `docs/screenshots/v2.1/` (historical).
+
+For step-by-step startup, configuration, demonstration walkthrough, and troubleshooting, see [STARTUP_AND_DEMO_GUIDE.md](./STARTUP_AND_DEMO_GUIDE.md).
 
 ---
 
@@ -171,7 +175,8 @@ npm run run -- --repo owner/name --sonar-key your_sonar_key
 npm run run -- --resume --run-id wf-...
 
 # Overnight unattended scheduler (persistent daemon branch, bounded retries, interruptible shutdown)
-npm run run:overnight -- --repo owner/name --hours 6 --interval-seconds 900 --max-fixes 1 --max-issue-attempts 2 --sonar-key your_sonar_key --daemon-id overnight-6h
+npm run run:overnight -- --repo owner/name --minutes 8 --interval-seconds 60 --max-fixes 1 --max-issue-attempts 2 --sonar-key your_sonar_key --daemon-id overnight-demo
+# Longer explicit durations remain possible for future runs with --hours <n> (never a silent default).
 ```
 
 ### Environment variables (no credentials included)
@@ -195,7 +200,7 @@ See `.env.example` for defaults:
 | `OPENAI_API_KEY` / `ANTHROPIC_API_KEY` / `GOOGLE_API_KEY` | *(optional)* | Optional hosted keys; leave empty for Ollama |
 | `TIRION_CLI_PATH` / `TIRION_HOME` | `tirion` / *(optional)* | Tirion binary path and config directory |
 | `TIRION_TIMEOUT_SECONDS` / `TIRION_MAX_ATTEMPTS` | `300` / `1` | Bounded per-invocation timeout and retries |
-| `NIGHT_SHIFT_MAX_FIXES` / `NIGHT_SHIFT_MAX_DURATION_MINUTES` | `5` / `60` | Safety caps per run |
+| `NIGHT_SHIFT_MAX_FIXES` / `NIGHT_SHIFT_MAX_DURATION_MINUTES` | `5` / `8` | Safety caps per run (Settings enforces 5–10 minutes) |
 
 ---
 

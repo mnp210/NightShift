@@ -1,295 +1,143 @@
 ---
-name: "RepoNight Console Design System"
-description: "Refined dark developer operations console design system for RepoNight, built for high-density autonomous maintenance observability."
+name: "RepoNight 3.0 Design System"
+description: "Warm Carbon & Signal Amber design system for RepoNight, built from Taste Skill principles for an autonomous engineering operations platform."
 ---
 
-## Overview
+## 1. Design Philosophy
 
-RepoNight ("Your codebase gets a maintenance team while you sleep.") is an autonomous software engineering maintenance platform backed by Omega orchestration, the Tirion coding worker, SonarQube Cloud, and GitHub. Its interface is a refined dark developer operations console designed for software engineers, DevOps engineers, platform engineers, and SRE teams.
+RepoNight ("Your codebase gets a maintenance team while you sleep.") is an autonomous software engineering operations platform connecting GitHub, SonarQube Cloud, Omega orchestration, Tirion code editing, local validation, and persistent workflow checkpoints.
 
-The visual language draws on the typographic discipline and layout alignment of Linear, the operational status clarity of Vercel, and the issue investigation observability of Sentryâ€”while maintaining an independent, understated identity. Every surface is built for calm, long-session legibility: crisp 1px cool-grey hairline borders replace heavy drop shadows, tabular monospace numerals align IDs, durations, and counts, and semantic status hues appear strictly to communicate system state.
+RepoNight 3.0 replaces generic blue/cyan SaaS dashboard patterns with a calm, instrument-grade aesthetic anchored in **Warm Carbon** neutrals and **Signal Amber** accents:
 
-### Do's and Don'ts
-
-- **Do** use midnight graphite (`surface`), dark slate (`surface-chrome`), and elevated charcoal (`surface-elevated`) with 1px `border-hairline` borders to establish hierarchy.
-- **Do** pair `tabular-nums` with `JetBrains Mono` for all run IDs, session IDs, branch names, timestamps, counts, and durations.
-- **Do** distinguish discovered issues from verified fixes and blocked/rejected outcomes honestly.
-- **Don't** use violet, purple, or lavender anywhere in the UI.
-- **Don't** use excessive gradients, glassmorphism (`backdrop-blur`), neon glow effects, decorative hero banners, oversized headings, fake charts, sparkle icons, or pill-shaped button soup.
-- **Don't** exceed 8px corner radii on containers, cards, tables, or buttons (4pxâ€“8px developer-tool radii only; `full` is reserved strictly for 6pxâ€“8px status indicator dots).
+- **One central story:** An autonomous engineering team working on a real software repository — what is happening inside the repo, what each agent is doing, and what has actually been verified.
+- **Hierarchy without card soup:** Flat tonal surfaces (`#0C0C0E` → `#111114` → `#16161A` → `#1D1D22`), 1px hairline rules (`#27272D`), open typographic ledgers, and connected workflow rails replace heavy drop shadows and repetitive card grids.
+- **Brutal operational honesty:** Historical runs are never rendered as live. Zero values never masquerade as unavailable data. Unexposed runtime metadata (such as the active `OMEGA_MODEL_ID` not returned by `/api/health`) is stated plainly rather than hardcoded. Real backend errors surface verbatim inside bounded, expandable disclosures.
+- **Restraint over ornament:** Zero violet/purple hues, zero glassmorphism (`backdrop-filter: blur`), zero neon glow effects, and zero decorative motion on idle agents.
 
 ---
 
-## Colors
+## 2. Brand Identity
 
-The palette is anchored in a midnight graphite canvas (`#0B0E14`), dark slate navigation chrome (`#10141D`), and slightly elevated charcoal panels (`#151A25`), separated by crisp 1px cool-grey hairline borders (`#232B3B`). A restrained cyan (`#22D3EE`) serves as the primary interactive accent, paired with semantic status tokens: refined green (`#34D399`) for success, amber (`#FBBF24`) for warning/review, controlled red (`#F87171`) for failure/blocked, and subtle blue (`#60A5FA`) for informational states.
-
-```yaml
-colors:
-  surface: "#0B0E14"
-  on-surface: "#F1F5F9"
-  surface-chrome: "#10141D"
-  on-surface-chrome: "#E2E8F0"
-  surface-elevated: "#151A25"
-  on-surface-elevated: "#F1F5F9"
-  surface-subtle: "#1B2230"
-  on-surface-subtle: "#E2E8F0"
-  on-surface-muted: "#94A3B8"
-  on-surface-dim: "#7C8B9E"
-  border-hairline: "#232B3B"
-  border-strong: "#334155"
-  primary: "#22D3EE"
-  on-primary: "#042F38"
-  primary-container: "#0E3A47"
-  on-primary-container: "#67E8F9"
-  success: "#34D399"
-  on-success: "#022C22"
-  success-container: "#0B2E26"
-  on-success-container: "#4EDEA3"
-  warning: "#FBBF24"
-  on-warning: "#2A1700"
-  warning-container: "#2D210B"
-  on-warning-container: "#FCD34D"
-  error: "#F87171"
-  on-error: "#450A0A"
-  error-container: "#331419"
-  on-error-container: "#FCA5A5"
-  info: "#60A5FA"
-  on-info: "#082147"
-  info-container: "#132644"
-  on-info-container: "#93C5FD"
-```
+- **Wordmark:** `RepoNight` set in `Space Grotesk` (semibold, tight `-0.02em` tracking).
+- **Brand Mark (`RepoNightMark`):** Compact bespoke inline SVG (`24×24`, `5px` rounded square `#16161A`, `#3A3A44` hairline border, Signal Amber `#E8A23B` crescent moon, and `#F4F4F1` watch dot).
+- **Tagline:** *"Your codebase gets a maintenance team while you sleep."*
+- **Safety Posture:** Persistent sidebar footer displays `PR ONLY / NO MERGE`.
 
 ---
 
-## Typography
+## 3. Color Tokens
 
-**Inter** handles all interface labels, headings, and prose, while **JetBrains Mono** renders identifiers, branch paths, timestamps, durations, and tabular metrics. Headings remain compact (`16px`â€“`20px`) to preserve vertical density and keep operational telemetry in immediate view.
+Defined in [`apps/web/src/index.css`](apps/web/src/index.css) as both Tailwind v4 `@theme` variables and `:root` custom properties.
 
-```yaml
-typography:
-  headline-lg:
-    fontFamily: "Inter"
-    fontSize: 20px
-    fontWeight: 600
-    lineHeight: 28px
-    letterSpacing: -0.4px
-  headline-md:
-    fontFamily: "Inter"
-    fontSize: 16px
-    fontWeight: 600
-    lineHeight: 24px
-    letterSpacing: -0.2px
-  title-sm:
-    fontFamily: "Inter"
-    fontSize: 14px
-    fontWeight: 600
-    lineHeight: 20px
-    letterSpacing: -0.1px
-  body-md:
-    fontFamily: "Inter"
-    fontSize: 13px
-    fontWeight: 400
-    lineHeight: 20px
-  body-sm:
-    fontFamily: "Inter"
-    fontSize: 12px
-    fontWeight: 400
-    lineHeight: 18px
-  label-lg:
-    fontFamily: "Inter"
-    fontSize: 13px
-    fontWeight: 500
-    lineHeight: 18px
-  label-md:
-    fontFamily: "Inter"
-    fontSize: 12px
-    fontWeight: 500
-    lineHeight: 16px
-  label-sm:
-    fontFamily: "Inter"
-    fontSize: 12px
-    fontWeight: 500
-    lineHeight: 16px
-    letterSpacing: 0.2px
-  mono-lg:
-    fontFamily: "JetBrains Mono"
-    fontSize: 22px
-    fontWeight: 600
-    lineHeight: 28px
-    letterSpacing: -0.4px
-  mono-md:
-    fontFamily: "JetBrains Mono"
-    fontSize: 13px
-    fontWeight: 500
-    lineHeight: 18px
-  mono-sm:
-    fontFamily: "JetBrains Mono"
-    fontSize: 12px
-    fontWeight: 400
-    lineHeight: 16px
-  mono-xs:
-    fontFamily: "JetBrains Mono"
-    fontSize: 12px
-    fontWeight: 400
-    lineHeight: 14px
-```
+### Surfaces & Borders (Warm Carbon)
+
+| Token | CSS Variable | Hex | Usage |
+|---|---|---|---|
+| Canvas | `--rn-canvas` | `#0C0C0E` | Primary page background, code/log wells, input grounds |
+| Chrome | `--rn-chrome` | `#111114` | Sidebar rail, top command bar, hero band ground, table headers |
+| Panel | `--rn-panel` | `#16161A` | Primary bounded panels, secondary buttons, neutral tags |
+| Raised | `--rn-raised` | `#1D1D22` | Hover states, active sidebar item, loading skeletons |
+| Rule | `--rn-rule` | `#27272D` | 1px hairline borders, horizontal dividers, row separators |
+| Rule Strong | `--rn-rule-strong` | `#3A3A44` | Emphasized hover borders, neutral progress bars, brand frame |
+
+### Ink
+
+| Token | CSS Variable | Hex | Usage |
+|---|---|---|---|
+| Ink | `--rn-ink` | `#F4F4F1` | Warm off-white primary text, headings, KPI figures |
+| Ink 2 | `--rn-ink-2` | `#B0B0B8` | Supporting prose, descriptions, metadata values |
+| Ink 3 | `--rn-ink-3` | `#83838F` | Eyebrow meta, table headers, timestamps, placeholders |
+
+### Accent & Semantic Status (Zero Violet / Purple)
+
+| Role | Solid | Soft Container | Container Ink | Meaning |
+|---|---|---|---|---|
+| Signal Amber (Accent) | `#E8A23B` | `#291F0F` | `#F0B45A` | Primary action, active nav bar, running pulse, branch highlights, eyebrow labels |
+| Verified Green (`ok`) | `#2FB886` | `#0D241C` | `#5AD4A5` | Succeeded stages, completed runs, passed checks, connected integrations |
+| Failure Red (`fail`) | `#E35D56` | `#2B1413` | `#F2938E` | Failed runs/tasks/agents, offline API, blocked/error quality gates |
+| Caution Ochre (`warn`) | `#D9A641` | `#261E0F` | `#ECC66E` | Stopped/recovering runs, skipped policy items, `NOT_CONFIGURED`/`NONE`/`WARN` gates |
+| Info Slate Blue (`info`) | `#5C9BE0` | `#112033` | `#8EC0F3` | Queued/pending tasks, informational GitHub accent |
+
+Primary CTA text on Signal Amber (`#E8A23B`) uses `#1A1205` for strong foreground contrast.
 
 ---
 
-## Layout & Spacing
+## 4. Typography
 
-The desktop web application frame (`1440x900` baseline) uses a fixed-chrome shell: a **240px** left sidebar (`surface-chrome`) with a 1px right hairline border, and a **56px** top bar (`surface-chrome`) with a 1px bottom hairline border. The main content canvas (`surface`) uses a 12-column fluid grid with `16px` (`gutter-md`) column gaps and `24px` (`page-margin`) outer padding. All spacing follows a strict 4px/8px grid.
+Loaded via Google Fonts in [`apps/web/index.html`](apps/web/index.html). All numeric telemetry, IDs, timestamps, branch names, counts, and durations use `tabular-nums`.
 
-```yaml
-spacing:
-  gutter-xs: 4px
-  gutter-sm: 8px
-  gutter-md: 16px
-  gutter-lg: 24px
-  gutter-xl: 32px
-  page-margin: 24px
-  sidebar-width: 240px
-  topbar-height: 56px
-```
-
----
-
-## Elevation & Depth
-
-RepoNight uses **flat tonal layering** and **1px cool-grey hairline borders** (`border-hairline`) instead of drop shadows. Hierarchy is communicated by stepping surface brightness from `surface` (`#0B0E14`) to `surface-chrome` (`#10141D`), `surface-elevated` (`#151A25`), and `surface-subtle` (`#1B2230`). Subtle `1px` inset or solid borders define card boundaries, metric cells, and table rows. Modals and tooltips (when used) may carry a minimal `0 4px 16px rgba(0, 0, 0, 0.45)` shadow paired with `border-strong`â€”never blurred glassmorphism.
+| Role | Family | Size / Line Height | Weight | Tracking |
+|---|---|---|---|---|
+| Display Hero (`h1` Dashboard) | `Space Grotesk` | `26px / 32px` | `600` | `-0.03em` |
+| Page Title (`h1` Sub-pages) | `Space Grotesk` | `24px / 30px` | `600` | `-0.03em` |
+| Band Heading (`BandHeading`) | `Space Grotesk` | `14px / 20px` | `600` | `-0.01em` |
+| Hero KPI Figures | `IBM Plex Mono` | `26px–32px` | `600` | `-0.02em` |
+| Body Default | `IBM Plex Sans` | `13px / 1.5` | `400` | `0` |
+| Dense UI / Controls / Table Rows | `IBM Plex Sans` | `12px / 18px` | `400–600` | `0` |
+| Mono Data / Tags / IDs | `IBM Plex Mono` | `11px–12px` | `400–500` | `0.03em` tags |
+| Eyebrow Labels | `IBM Plex Mono` | `11px` uppercase | `400–500` | `0.10em` |
 
 ---
 
-## Shapes
+## 5. Layout & Shell Architecture
 
-All interactive controls, cards, inputs, badges, and tables use tight developer-tool corner radii between `4px` and `8px`. Status badges and inline code chips use `4px` (`sm`); buttons, inputs, and table containers use `6px` (`DEFAULT`); primary cards and dialogs use `8px` (`md`).
-
-```yaml
-rounded:
-  sm: 4px
-  DEFAULT: 6px
-  md: 8px
-  lg: 8px
-  full: 9999px
-```
-
----
-
-## Motion & Micro-interaction
-
-Transitions are crisp, mechanical, and restrainedâ€”never decorative. Interactive hover and focus states settle within `100ms` (`state-change`), while panels or drawers transition in `180ms` (`surface-enter`). Continuous pulsing animations are avoided; active running states use a clean static or subtle opacity indicator rather than decorative glow.
-
-```yaml
-motion:
-  state-change:
-    duration: 100ms
-    delay: 0ms
-    timingFunction: ease-out
-  surface-enter:
-    duration: 180ms
-    delay: 0ms
-    timingFunction: cubic-bezier(0.2, 0, 0, 1)
-  surface-exit:
-    duration: 120ms
-    delay: 0ms
-    timingFunction: cubic-bezier(0.3, 0, 1, 1)
-```
+- **Persistent Sidebar Rail:** `240px` wide (`--rn-sidebar-width`), sticky `h-screen`, `#111114` ground, 1px `#27272D` right rule. Five numbered navigation destinations (`01`–`05`):
+  - `01 Operations` (`DashboardSection`)
+  - `02 Repositories` (`RepositoriesSection`)
+  - `03 Control Center` (`ControlCenterSection`)
+  - `04 Morning Reports` (`MorningReportSection`)
+  - `05 Settings` (`SettingsSection`)
+  - Active item uses neutral `#1D1D22` fill with a `2px` Signal Amber `#E8A23B` left bar (no glowing pill boxes). Pending human-review count appears inline when > 0.
+- **Top Command Bar:** `48px` tall (`--rn-topbar-height`), `#111114` ground, 1px `#27272D` bottom rule. Displays the active workspace repository selector, compact live posture tag (`WATCH IDLE` static vs `ACTIVE RUN` pulsing only when genuinely running/queued/recovering), and refresh action.
+- **Content Grid:** Fluid desktop canvas (`#0C0C0E`) using asymmetric 12-column sections (`xl:grid-cols-12`, `sm:grid-cols-12`) separated by `space-y-8` / `space-y-9` vertical rhythm and crisp 1px horizontal rules.
+- **Hero Architectural Ground (`.rn-hero-ground`):** Subtle `18px` radial dot-grid (`rgba(244, 244, 241, 0.055)`) reserved strictly for the Operations Dashboard hero execution band, topped by a `2px` semantic status stripe.
 
 ---
 
-## Component Patterns & States
+## 6. Component Architecture
 
-- **Button Variants**: Primary (`bg-primary text-on-primary rounded px-3 py-1.5`), Secondary/Outline (`bg-surface-elevated border border-border-hairline text-on-surface hover:border-border-strong`), Ghost (`text-on-surface-muted hover:text-on-surface hover:bg-surface-subtle`), and Destructive (`bg-error-container border border-error/30 text-on-error-container`).
-- **Status Badges**: Compact `4px`-radius inline badges (`px-2 py-0.5`) pairing a 6px status dot or Material icon with concise uppercase/sentence label (`COMPLETED`, `SUCCEEDED`, `BLOCKED`, `FAILED`, `RUNNING`, `IDLE`, `PR REVIEW ONLY`).
-- **Agent State Components**: Each of the 6 autonomous roles (Scout, Analyst, Coding Worker / Tirion, Testing Agent, Quality Agent, Reporter) renders in a connected horizontal sequence with distinct visual states for **Idle** (muted slate border/dot), **Running** (cyan border + active indicator), **Completed/Succeeded** (green check + subtle border), **Failed** (red error indicator), and **Blocked** (amber/red-muted gate indicator), displaying role title, current task, last execution, result summary, and tabular duration.
-- **Tables & Timelines**: Tables use `12px`â€“`13px` rows, `border-b border-border-hairline`, `tabular-nums` monospace IDs/durations, and zero zebra-striping clutter. Timelines use a clean 1px vertical rail with aligned timestamps and step outcomes.
-- **Forms, Dialogs & Tooltips**: Inputs use `bg-surface border border-border-hairline rounded px-2.5 py-1.5 focus:border-primary`; read-only env-managed settings display a lock icon and `ENV-MANAGED` tag. Dialogs use `bg-surface-elevated border border-border-strong rounded-md`. Tooltips use `bg-surface-subtle border border-border-strong rounded-sm px-2 py-1`.
-- **Loading, Empty & Error States**: Loading uses flat `bg-surface-subtle` skeleton bars with `border-hairline`; empty states present a single-line explanation and one next action; error states surface the exact failure code/message (e.g., timeout, empty diff, branch gate unavailable) with a retry or inspect action.
+Shared primitives live in [`apps/web/src/components/ui.tsx`](apps/web/src/components/ui.tsx) (with [`StatusBadge.tsx`](apps/web/src/components/StatusBadge.tsx) acting as a thin backwards-compatible wrapper delegating to `SignalTag`).
+
+- **`SignalTag`:** Compact `4px`-radius uppercase monospace status badge (`px-2 py-0.5`, `11px`) with optional `6px` status dot and pulse animation (strictly restricted to live running states).
+- **`BandHeading`:** Editorial section divider header (`Space Grotesk 14px` title + muted monospace `meta` + optional right-aligned action).
+- **`StatusText`:** Inline semantic monospace status label without box chrome.
+- **`ProgressBar`:** Hairline `3px` track (`#27272D`, `w-28`) with semantic fill (`accent`, `ok`, `fail`, `neutral`) and tabular `completed/total` readout.
+- **`DiagnosticDisclosure`:** Bounded, expandable `<details>` disclosure keeping single-line summary visible and full raw stderr/stack traces clipped inside a `max-h-52 overflow-auto` `#0C0C0E` monospace well.
+- **`RepoNightMark`:** Bespoke inline SVG crescent-and-watch-dot brand emblem.
+
+### Screen-Specific Patterns
+
+1. **Operations (`DashboardSection.tsx`)**
+   - Editorial header with eyebrow, tagline, and primary Control Center CTA.
+   - Dot-grid Hero Execution Band pairing `focusRun` and `matchedReport` strictly by `runId`/`reportId` (never mixing metrics across executions).
+   - Connected horizontal **Agent Orchestration Pipeline** (`Scout → Analyst → Coding → Testing → Quality → Reporter`) showing state, duration, task summary, and result; pulses **only** when `status === "running"`.
+   - Open asymmetric **Engineering Metrics Ledger** with hairline dividers and inline test pass/fail ratio bar.
+   - **Execution Activity Timeline** with bounded `DiagnosticDisclosure` entries.
+   - Split **Current Host Runtime** vs **Historical Run Snapshot** health panel (explicitly distinguishing current `/api/health` facts from old run configuration; never hardcoding `qwen3:4b-instruct`).
+   - Recent Executions hairline table linking directly to Morning Reports.
+
+2. **Repositories (`RepositoriesSection.tsx`)**
+   - Eyebrow/display header with `Verify Connections` and `Add Repository` actions.
+   - Quiet inline hairline summary strip (`Connected Repositories`, `SonarQube Mapped`, `Healthy Integrations`, `Sonar Findings (Stored)`).
+   - Dual Octokit / SonarQube Cloud integration strip (`gap-px` hairline divider) with live discovery drawers.
+   - Searchable/filterable master-detail repository table (`GH / Sonar` ratio column) with slide-in inspection panel (edit SonarQube mapping, browse GitHub issues and SonarQube findings).
+
+3. **Control Center (`ControlCenterSection.tsx`)**
+   - Asymmetric automation console splitting Configuration (`Target Repository` sized generously at `sm:col-span-6`, task scope toggles, flat safety policy checklist, anchored Start/Stop controls with explicit CLI-only note for Resume) and live/historical Execution Telemetry (`LATEST RUN · HISTORICAL` label when idle).
+   - Bounded, expandable Console Event Log beneath.
+
+4. **Morning Reports (`MorningReportSection.tsx`)**
+   - Engineering audit record with `HISTORICAL EXECUTION` tag and accurate red `FAILED` verdict whenever `failedOperations > 0` or `failedTasks > 0`.
+   - Two-tier Discovery vs Outcomes ledger, Verification Checks, honest SonarQube main-baseline verdict (amber for `NOT_CONFIGURED`/`NONE`/`WARN`), Fix Details & Task Audit with `DiagnosticDisclosure`, Publishing/PRs, Human Intervention, and bounded Diagnostic Evidence columns.
+
+5. **Settings (`SettingsSection.tsx`)**
+   - Strictly read-only `ENV-MANAGED · READ ONLY` hairline rows probed live from `/api/health` covering Connections & AI Provider, Toolchain Availability (`git`, `tirion`, Omega packages), Execution Safety Policy, and honest `Active Model ID: Not exposed by /api/health` disclosure.
 
 ---
 
-## Voice & Content Strategy
+## 7. Data States, Motion & Accessibility
 
-- **Tone**: Precise, factual, engineering-first. Report exact workflow IDs, branch names, check results, and gate limitations without marketing fluff.
-- **Capitalisation**: Title Case for navigation items and section headers; sentence case for descriptions and timeline events; uppercase monospace for status tags (`API ONLINE`, `PR REVIEW ONLY`, `COMPLETED`).
-- **Numbers & Dates**: Always `tabular-nums` in `JetBrains Mono`. Durations use compact units (`4m 27s`, `6h`), timestamps use ISO-like clarity (`2026-12-23 04:23 UTC` or `04:23:11 UTC`).
-
-## Components
-
-Component implementations live as individual HTML sticker sheet files in
-`components/`. Each file contains the canonical, styled HTML components with
-`<!-- COMPONENT: name -->` comment markers. Read each file before use.
-
-- **Badge** â†’ `@components/badge.html` â€” `badge-numeric`, `badge-dot`
-- **Button** â†’ `@components/button.html` â€” `button-primary`, `button-icon`, `button-with-icon`
-- **Card** â†’ `@components/card.html` â€” `card-elevated`, `card-action`, `card-interactive`, `card-interactive-2`
-- **Table** â†’ `@components/table.html` â€” `table-standard`, `table-interactive`, `table-selectable`
-- **Typography** â†’ `@components/typography.html` â€” `typography-display`, `typography-body`, `typography-label`
-
----
-
-## CSS Custom Properties (Extracted Verbatim from Stitch Tokens)
-
-```css
-:root {
-  color-scheme: dark;
-
-  /* Surfaces */
-  --rn-surface: #0B0E14;
-  --rn-surface-chrome: #10141D;
-  --rn-surface-elevated: #151A25;
-  --rn-surface-subtle: #1B2230;
-
-  /* Text */
-  --rn-on-surface: #F1F5F9;
-  --rn-on-surface-chrome: #E2E8F0;
-  --rn-on-surface-muted: #94A3B8;
-  --rn-on-surface-dim: #7C8B9E;
-
-  /* Borders */
-  --rn-border-hairline: #232B3B;
-  --rn-border-strong: #334155;
-
-  /* Accents & Semantic Status (Zero violet/purple) */
-  --rn-primary: #22D3EE;
-  --rn-on-primary: #042F38;
-  --rn-primary-container: #0E3A47;
-  --rn-on-primary-container: #67E8F9;
-
-  --rn-success: #34D399;
-  --rn-on-success: #022C22;
-  --rn-success-container: #0B2E26;
-  --rn-on-success-container: #4EDEA3;
-
-  --rn-warning: #FBBF24;
-  --rn-on-warning: #2A1700;
-  --rn-warning-container: #2D210B;
-  --rn-on-warning-container: #FCD34D;
-
-  --rn-error: #F87171;
-  --rn-on-error: #450A0A;
-  --rn-error-container: #331419;
-  --rn-on-error-container: #FCA5A5;
-
-  --rn-info: #60A5FA;
-  --rn-on-info: #082147;
-  --rn-info-container: #132644;
-  --rn-on-info-container: #93C5FD;
-
-  /* Layout */
-  --rn-sidebar-width: 240px;
-  --rn-topbar-height: 56px;
-  --rn-page-margin: 24px;
-  --rn-gutter-md: 16px;
-
-  /* Radii */
-  --rn-radius-sm: 4px;
-  --rn-radius-default: 6px;
-  --rn-radius-md: 8px;
-
-  /* Typography */
-  --rn-font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --rn-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-}
-```
+- **States:** Every view handles Loading (flat `#16161A` / `#1D1D22` skeleton bars), Connected, Empty (single-line explanation + one next action), Offline/API Error, Workflow Failure, Completed, and Historical runs. Zero values (`0`) and unavailable values (`—`) remain visually distinct.
+- **Motion:** Transitions settle in `100ms` on hover/color changes. The sole continuous animation (`.rn-live-dot` 2s scale/opacity pulse) activates **only** when a run or agent is genuinely executing (`running`, `queued`, `recovering`) and is disabled under `@media (prefers-reduced-motion: reduce)`.
+- **Shapes & Radii:** Developer-tool radii only (`2px` progress bars, `4px` tags/buttons/inputs/disclosures, `6px–8px` outer bands/panels, `full` exclusively for `6px` status dots).
+- **Responsive Viewports:** Verified cleanly at `1600×900`, `1440×900`, `1366×768`, and `1024×768` with zero horizontal page overflow. Dense tables scroll locally inside `overflow-x-auto` wrappers.

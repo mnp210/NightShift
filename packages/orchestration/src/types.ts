@@ -51,6 +51,7 @@ export type WorkflowRunStatus =
   | "completed"
   | "failed"
   | "stopped"
+  | "timed_out"
   | "recovering";
 
 /**
@@ -69,6 +70,7 @@ export interface WorkflowRunState {
   config: NightShiftConfig;
   startedAt: string;
   finishedAt?: string;
+  deadlineAt?: string;
   issuesDiscovered: number;
   fixesProposed: number;
   testsPassed: number;
@@ -162,6 +164,7 @@ export interface WorkflowRun {
   config: NightShiftConfig;
   startedAt: string;
   finishedAt?: string;
+  deadlineAt?: string;
   issuesDiscovered: number;
   fixesProposed: number;
   testsPassed: number;

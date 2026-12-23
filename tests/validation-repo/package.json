@@ -1,0 +1,9 @@
+{
+  "name": "calculator-validation",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Isolated validation repository for RepoNight workflow testing",
+  "scripts": {
+    "test": "node test/calculator.test.js"
+  }
+}

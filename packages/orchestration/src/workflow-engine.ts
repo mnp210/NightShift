@@ -9,7 +9,7 @@ import {
   type AgentWorkflowRunnerOptions
 } from "@future-agi/omega-core";
 import type { JsonValue } from "@future-agi/omega-core";
-import { isLocalOllamaUrl } from "@reponight/shared";
+import { DEMO_DURATION_DEFAULT_MINUTES, isLocalOllamaUrl } from "@reponight/shared";
 import type {
   AgentActivityEvent,
   AgentRole,
@@ -68,6 +68,16 @@ export interface DurableWorkflowEngineOptions {
   omegaModelProvider?: string;
   omegaModelId?: string;
   ollamaBaseUrl?: string;
+  /** Optional dynamic resolver called at run start so runtime Settings changes apply immediately. */
+  getDynamicRuntimeConfig?: () => {
+    omegaModelProvider: string;
+    omegaModelId: string;
+    ollamaBaseUrl: string;
+    tirionProviderEnv: Record<string, string>;
+    secrets?: string[];
+  };
+  /** Internal test hook: overrides wall-clock deadline duration in ms (never exposed on HTTP API). */
+  deadlineMsOverride?: number;
   sonarqubeFreeTier?: boolean;
   reportsDir?: string;
   logsDir?: string;
@@ -105,6 +115,7 @@ function toPublicRun(state: WorkflowRunState): WorkflowRun {
     config: state.config,
     startedAt: state.startedAt,
     ...(state.finishedAt ? { finishedAt: state.finishedAt } : {}),
+    ...(state.deadlineAt ? { deadlineAt: state.deadlineAt } : {}),
     issuesDiscovered: state.issuesDiscovered,
     fixesProposed: state.fixesProposed,
     testsPassed: state.testsPassed,
@@ -226,6 +237,8 @@ export class DurableWorkflowEngine {
   private readonly omegaModelProvider: string;
   private readonly omegaModelId: string;
   private readonly ollamaBaseUrl: string;
+  private readonly getDynamicRuntimeConfig?: DurableWorkflowEngineOptions["getDynamicRuntimeConfig"];
+  private readonly deadlineMsOverride?: number;
   private readonly sonarqubeFreeTier: boolean;
   private readonly secrets: string[];
   private readonly github: GitHubIntegrationPort | null;
@@ -259,6 +272,8 @@ export class DurableWorkflowEngine {
     this.omegaModelProvider = options?.omegaModelProvider ?? "ollama";
     this.omegaModelId = options?.omegaModelId ?? "qwen3.5:2b-q4_K_M";
     this.ollamaBaseUrl = options?.ollamaBaseUrl ?? "http://127.0.0.1:11434";
+    this.getDynamicRuntimeConfig = options?.getDynamicRuntimeConfig;
+    this.deadlineMsOverride = options?.deadlineMsOverride;
     this.sonarqubeFreeTier = options?.sonarqubeFreeTier ?? true;
     this.secrets = options?.secrets ?? [];
     this.github = options?.github ?? null;
@@ -287,7 +302,8 @@ export class DurableWorkflowEngine {
     skipIssueIds?: string[];
     priorChangedFiles?: string[];
   }): WorkflowRun {
-    const now = new Date(this.now()).toISOString();
+    const nowMs = this.now();
+    const now = new Date(nowMs).toISOString();
     const id = generateWorkflowRunId();
 
     const existing = this.findActiveRunForRepository(input.repositoryId);
@@ -312,10 +328,13 @@ export class DurableWorkflowEngine {
       repositoryId: input.repositoryId,
       taskTypes: input.taskTypes && input.taskTypes.length > 0 ? input.taskTypes : ["bug", "code_smell"],
       maxFixes: input.maxFixes ?? 5,
-      maxDurationMinutes: input.maxDurationMinutes ?? 60
+      maxDurationMinutes: input.maxDurationMinutes ?? DEMO_DURATION_DEFAULT_MINUTES
     };
 
     const state = createInitialRunState(id, input.repositoryId, input.repositoryFullName, config, now);
+    const deadlineDurationMs =
+      this.deadlineMsOverride ?? config.maxDurationMinutes * 60_000;
+    state.deadlineAt = new Date(nowMs + deadlineDurationMs).toISOString();
     if (input.daemonId) state.daemonId = input.daemonId;
     if (input.branchName) state.branchName = input.branchName;
     if (input.skipIssueIds && input.skipIssueIds.length > 0) {
@@ -538,8 +557,59 @@ export class DurableWorkflowEngine {
 
   private async executeWorkflow(state: WorkflowRunState, signal: AbortSignal): Promise<void> {
     const runId = state.id;
-    const logger = new RunLogger(this.logsDir, runId, this.secrets);
+    let dynamicRuntime: ReturnType<NonNullable<DurableWorkflowEngineOptions["getDynamicRuntimeConfig"]>> | undefined;
+    try {
+      dynamicRuntime = this.getDynamicRuntimeConfig?.();
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : String(error);
+      state.status = "failed";
+      state.errorMessage = `AI provider configuration is invalid: ${reason}`;
+      state.finishedAt = new Date(this.now()).toISOString();
+      emitActivity(state, "orchestrator", "failed", state.errorMessage);
+      this.saveRunState(state);
+      this.saveCheckpointFile(state);
+      new RunLogger(this.logsDir, runId, this.secrets).log("orchestrator", "run_failed", {
+        reason: state.errorMessage
+      });
+      this.releaseRun(state, runId);
+      return;
+    }
+    const activeProvider = dynamicRuntime?.omegaModelProvider ?? this.omegaModelProvider;
+    const activeModelId = dynamicRuntime?.omegaModelId ?? this.omegaModelId;
+    const activeOllamaBaseUrl = dynamicRuntime?.ollamaBaseUrl ?? this.ollamaBaseUrl;
+    const activeProviderEnv = dynamicRuntime?.tirionProviderEnv ?? this.tirionProviderEnv;
+    const activeSecrets = [
+      ...new Set([...this.secrets, ...(dynamicRuntime?.secrets ?? [])])
+    ].filter(Boolean);
+
+    const logger = new RunLogger(this.logsDir, runId, activeSecrets);
     const startedMs = Date.parse(state.startedAt);
+    const deadlineDurationMs =
+      this.deadlineMsOverride ?? state.config.maxDurationMinutes * 60_000;
+    const deadlineMs = startedMs + deadlineDurationMs;
+    if (!state.deadlineAt) {
+      state.deadlineAt = new Date(deadlineMs).toISOString();
+    }
+
+    // Dedicated abort controller linked to both user cancellation and hard run deadline.
+    const runController = new AbortController();
+    let deadlineReached = false;
+    const onExternalAbort = () => runController.abort();
+    signal.addEventListener("abort", onExternalAbort, { once: true });
+    if (signal.aborted) {
+      runController.abort();
+    }
+    const remainingMs = Math.max(0, deadlineMs - this.now());
+    const deadlineTimer = setTimeout(() => {
+      deadlineReached = true;
+      logger.log("orchestrator", "deadline_reached", {
+        maxDurationMinutes: state.config.maxDurationMinutes,
+        deadlineAt: state.deadlineAt,
+        completedSteps: state.completedSteps
+      });
+      runController.abort();
+    }, remainingMs);
+
     let omegaOutput: AgentWorkflowRunOutput | null = null;
 
     logger.log("orchestrator", state.restarts > 0 ? "workflow_execution_resumed" : "run_started", {
@@ -548,15 +618,23 @@ export class DurableWorkflowEngine {
       completedSteps: state.completedSteps,
       currentStep: state.currentStep,
       restarts: state.restarts,
-      startedAt: state.startedAt
+      startedAt: state.startedAt,
+      deadlineAt: state.deadlineAt,
+      maxDurationMinutes: state.config.maxDurationMinutes,
+      aiProvider: activeProvider,
+      aiModel: activeModelId
     });
 
-    const deps = this.buildWorkflowDependencies(state, logger, signal);
+    const deps = this.buildWorkflowDependencies(state, logger, runController.signal, activeProviderEnv);
 
     try {
       const workflow = createNightShiftWorkflow(state, deps, async (completedStep, nextStep, patch) => {
-        if (signal.aborted) {
-          throw new Error("Workflow cancelled during step execution.");
+        if (runController.signal.aborted) {
+          throw new Error(
+            deadlineReached
+              ? "Workflow deadline reached during step execution."
+              : "Workflow cancelled during step execution."
+          );
         }
         Object.assign(state, patch);
         state.currentStep = nextStep;
@@ -572,10 +650,10 @@ export class DurableWorkflowEngine {
       });
 
       const omegaProvider =
-        this.omegaModelProvider === "ollama" && isLocalOllamaUrl(this.ollamaBaseUrl)
+        activeProvider === "ollama" && isLocalOllamaUrl(activeOllamaBaseUrl)
           ? createOllamaChatProvider({
-              model: this.omegaModelId,
-              baseUrl: this.ollamaBaseUrl
+              model: activeModelId,
+              baseUrl: activeOllamaBaseUrl
             })
           : null;
       const app = createOmega(omegaProvider ? { providers: [omegaProvider] } : {});
@@ -589,8 +667,10 @@ export class DurableWorkflowEngine {
         durability: "sync",
         maxSupersteps: 64,
         onEvent: (event: AgentWorkflowStreamEvent) => {
-          if (signal.aborted) {
-            throw new Error("Workflow cancelled on event.");
+          if (runController.signal.aborted) {
+            throw new Error(
+              deadlineReached ? "Workflow deadline reached on event." : "Workflow cancelled on event."
+            );
           }
           if (event.kind === "workflow.checkpointed" && event.checkpoint) {
             const checkpoint: CheckpointSummary = {
@@ -630,7 +710,10 @@ export class DurableWorkflowEngine {
         ...runnerOptions
       });
     } catch (err) {
-      if (signal.aborted || state.cancellationRequested) {
+      if (deadlineReached) {
+        state.status = "timed_out";
+        state.errorMessage = `Run reached configured deadline (${state.config.maxDurationMinutes}m); checkpoints saved and remaining work stopped.`;
+      } else if (signal.aborted || state.cancellationRequested) {
         state.status = "stopped";
         state.errorMessage = "Workflow run was cancelled.";
       } else {
@@ -648,22 +731,43 @@ export class DurableWorkflowEngine {
       }
       state.finishedAt = new Date(this.now()).toISOString();
       state.cancellationRequested = signal.aborted || state.cancellationRequested;
-      logger.log("orchestrator", state.status === "stopped" ? "run_cancelled" : "run_failed", {
-        error: state.errorMessage,
-        currentStep: state.currentStep,
-        completedSteps: state.completedSteps,
-        failure: state.lastFailure
-      });
-      emitActivity(state, "orchestrator", state.status === "stopped" ? "stopped" : "failed", state.errorMessage ?? "Workflow run failed.");
+      logger.log(
+        "orchestrator",
+        state.status === "timed_out"
+          ? "run_timed_out"
+          : state.status === "stopped"
+            ? "run_cancelled"
+            : "run_failed",
+        {
+          error: state.errorMessage,
+          currentStep: state.currentStep,
+          completedSteps: state.completedSteps,
+          failure: state.lastFailure
+        }
+      );
+      emitActivity(
+        state,
+        "orchestrator",
+        state.status === "timed_out" || state.status === "stopped" ? "stopped" : "failed",
+        state.errorMessage ?? "Workflow run failed."
+      );
       this.ensureReportOnFailure(state, logger);
       this.saveRunState(state);
       this.saveCheckpointFile(state);
+      clearTimeout(deadlineTimer);
+      signal.removeEventListener("abort", onExternalAbort);
       this.releaseRun(state, runId);
       return;
     }
 
+    clearTimeout(deadlineTimer);
+    signal.removeEventListener("abort", onExternalAbort);
     state.finishedAt = new Date(this.now()).toISOString();
-    if (signal.aborted) {
+    if (deadlineReached) {
+      state.status = "timed_out";
+      state.errorMessage = `Run reached configured deadline (${state.config.maxDurationMinutes}m); checkpoints saved and remaining work stopped.`;
+      logger.log("orchestrator", "run_timed_out", { completedSteps: state.completedSteps });
+    } else if (signal.aborted) {
       state.status = "stopped";
       state.cancellationRequested = true;
       state.errorMessage = "Workflow run was cancelled.";
@@ -775,7 +879,8 @@ export class DurableWorkflowEngine {
   private buildWorkflowDependencies(
     state: WorkflowRunState,
     logger: RunLogger,
-    signal: AbortSignal
+    signal: AbortSignal,
+    providerEnv: Record<string, string> = this.tirionProviderEnv
   ): WorkflowStepDependencies {
     const deps: WorkflowStepDependencies = {
       resolveRepository: async (runState) => this.resolveRepositoryInfo(runState),
@@ -807,7 +912,7 @@ export class DurableWorkflowEngine {
           timeoutSeconds: this.tirionTimeoutSeconds,
           maxAttempts: this.tirionMaxAttempts,
           inheritEnv: this.tirionInheritEnv,
-          providerEnv: this.tirionProviderEnv
+          providerEnv
         });
       },
       prClientFactory: (owner, repo) => {

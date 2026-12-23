@@ -4,9 +4,9 @@ import { createApp } from "./app.js";
 const config = loadConfig();
 const app = createApp({ config });
 
-const server = app.listen(config.PORT, () => {
+const server = app.listen(config.PORT, "127.0.0.1", () => {
   console.log(
-    `RepoNight API listening on http://localhost:${config.PORT} (env=${config.NODE_ENV})`
+    `RepoNight API listening on http://127.0.0.1:${config.PORT} (env=${config.NODE_ENV})`
   );
 });
 

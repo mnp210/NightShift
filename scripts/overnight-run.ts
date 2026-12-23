@@ -2,9 +2,14 @@
  * RepoNight overnight unattended loop.
  *
  * Usage:
- *   tsx scripts/overnight-run.ts --repo owner/name --hours 6 [--interval-seconds 900]
+ *   tsx scripts/overnight-run.ts --repo owner/name [--minutes 5-10] [--interval-seconds 900]
  *                                [--sonar-key key] [--max-fixes 1] [--daemon-id id]
  *                                [--max-cycles n] [--max-issue-attempts 2]
+ *                                [--hours n  (future longer runs only)]
+ *
+ * Default duration is read from the persisted Settings value (default 8 minutes,
+ * bounded to 5–10 minutes in demo mode). An explicit --hours value is still
+ * accepted for future long runs, but is never used as a silent default.
  *
  * Reliability guarantees:
  *   1. Reuses one daemon-specific isolated branch (`reponight/daemon/<daemonId>`) across all cycles.
@@ -20,8 +25,8 @@
  */
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { buildTirionProviderEnv, loadConfig } from "@reponight/shared";
-import { RepoNightStateStore } from "@reponight/persistence";
+import { loadConfig, materializeRuntimeTirionEnv } from "@reponight/shared";
+import { RepoNightStateStore, RuntimeSettingsStore } from "@reponight/persistence";
 import {
   DurableWorkflowEngine,
   createInitialDaemonState,
@@ -73,7 +78,9 @@ async function main(): Promise<void> {
   const config = loadConfig();
   const repoFullName = typeof flags.repo === "string" ? flags.repo : "";
   if (repoFullName.split("/").length !== 2) {
-    console.error("Usage: tsx scripts/overnight-run.ts --repo owner/name --hours 6 [--interval-seconds 900]");
+    console.error(
+      "Usage: tsx scripts/overnight-run.ts --repo owner/name [--minutes 5-10] [--interval-seconds 900]"
+    );
     process.exitCode = 1;
     return;
   }
@@ -83,8 +90,27 @@ async function main(): Promise<void> {
     return;
   }
 
-  const hours = numFlag(flags, "hours", 6);
-  const intervalSeconds = numFlag(flags, "interval-seconds", 900);
+  const runtimeSettingsStore = new RuntimeSettingsStore(config.resolvedDataDir, {
+    aiProviderMode: "ollama",
+    ollamaBaseUrl: config.OLLAMA_BASE_URL,
+    ollamaModel: config.OMEGA_MODEL_ID
+  });
+  let minutes = runtimeSettingsStore.getSettings().runDurationMinutes;
+  if (typeof flags.minutes === "string") {
+    minutes = Number(flags.minutes);
+    if (!Number.isFinite(minutes) || minutes < 5 || minutes > 10) {
+      console.error("--minutes must be between 5 and 10 for demo runs.");
+      process.exitCode = 1;
+      return;
+    }
+  }
+  const hoursFlag = typeof flags.hours === "string" ? Number(flags.hours) : null;
+  if (hoursFlag !== null && (!Number.isFinite(hoursFlag) || hoursFlag <= 0)) {
+    console.error("--hours must be a positive number.");
+    process.exitCode = 1;
+    return;
+  }
+  const intervalSeconds = numFlag(flags, "interval-seconds", 60);
   const maxFixes = numFlag(flags, "max-fixes", config.NIGHT_SHIFT_MAX_FIXES);
   const maxCycles = typeof flags["max-cycles"] === "string" ? numFlag(flags, "max-cycles", 1000) : Infinity;
   const maxIssueAttempts = numFlag(flags, "max-issue-attempts", 2);
@@ -92,7 +118,9 @@ async function main(): Promise<void> {
     typeof flags["daemon-id"] === "string"
       ? flags["daemon-id"]
       : `overnight-${new Date().toISOString().replace(/[^0-9]/g, "").slice(0, 14)}`;
-  const deadline = Date.now() + hours * 3600 * 1000;
+  const durationMinutes = hoursFlag !== null ? hoursFlag * 60 : minutes;
+  const durationLabel = hoursFlag !== null ? `${hoursFlag}h` : `${minutes}m`;
+  const deadline = Date.now() + durationMinutes * 60 * 1000;
 
   mkdirSync(config.resolvedDataDir, { recursive: true });
   const logPath = path.join(config.resolvedDataDir, `${daemonId}.jsonl`);
@@ -111,6 +139,12 @@ async function main(): Promise<void> {
   saveDaemonState(config.resolvedDataDir, daemonState);
 
   const stateStore = new RepoNightStateStore(config.resolvedDataDir, config.resolvedReportsDir);
+  const resolvedProvider = materializeRuntimeTirionEnv(
+    config.resolvedDataDir,
+    config,
+    runtimeSettingsStore.getSettings(),
+    runtimeSettingsStore.getSessionCloudApiKey()
+  );
   const github = new GitHubService({ token: config.GITHUB_TOKEN });
   const sonarqube = new SonarQubeService({
     token: config.SONARQUBE_TOKEN,
@@ -134,10 +168,25 @@ async function main(): Promise<void> {
       tirionTimeoutSeconds: config.TIRION_TIMEOUT_SECONDS,
       tirionMaxAttempts: config.TIRION_MAX_ATTEMPTS,
       tirionInheritEnv: false,
-      tirionProviderEnv: buildTirionProviderEnv(config),
-      omegaModelProvider: config.OMEGA_MODEL_PROVIDER,
-      omegaModelId: config.OMEGA_MODEL_ID,
-      ollamaBaseUrl: config.OLLAMA_BASE_URL,
+      tirionProviderEnv: resolvedProvider.env,
+      getDynamicRuntimeConfig: () => {
+        const resolved = materializeRuntimeTirionEnv(
+          config.resolvedDataDir,
+          config,
+          runtimeSettingsStore.getSettings(),
+          runtimeSettingsStore.getSessionCloudApiKey()
+        );
+        return {
+          omegaModelProvider: resolved.provider,
+          omegaModelId: resolved.modelId,
+          ollamaBaseUrl: resolved.ollamaBaseUrl,
+          tirionProviderEnv: resolved.env,
+          secrets: resolved.secrets
+        };
+      },
+      omegaModelProvider: resolvedProvider.provider,
+      omegaModelId: resolvedProvider.modelId,
+      ollamaBaseUrl: resolvedProvider.ollamaBaseUrl,
       sonarqubeFreeTier: config.SONARQUBE_FREE_TIER,
       reportsDir: config.resolvedReportsDir,
       logsDir: config.resolvedDataDir,
@@ -173,7 +222,11 @@ async function main(): Promise<void> {
     repository: repoFullName,
     branch: daemonState.branchName,
     baseCommit: daemonState.baseCommit,
-    hours,
+    hours: hoursFlag ?? minutes / 60,
+    durationMinutes,
+    duration: durationLabel,
+    aiProvider: resolvedProvider.provider,
+    aiModel: resolvedProvider.modelId,
     intervalSeconds,
     maxFixes,
     maxIssueAttempts: daemonState.maxAttemptsPerIssue,
@@ -232,10 +285,12 @@ async function main(): Promise<void> {
           stateStore.upsertRepository(connection);
         }
         const skipIssueIds = getDaemonSkipIssueIds(daemonState);
+        const remainingMinutes = Math.max(1, Math.ceil((deadline - Date.now()) / 60_000));
         const run = engine.createRun({
           repositoryId: connection.id,
           repositoryFullName: connection.fullName,
           maxFixes,
+          maxDurationMinutes: Math.min(remainingMinutes, Math.max(1, Math.round(durationMinutes))),
           daemonId,
           branchName: daemonState.branchName,
           skipIssueIds,
@@ -253,7 +308,11 @@ async function main(): Promise<void> {
         await engine.startRun(runId);
       }
 
-      const finished = await engine.waitForRun(runId, 30 * 60 * 1000);
+      const waitLimitMs = Math.max(
+        5_000,
+        Math.min(30 * 60 * 1000, deadline - Date.now() + 10_000)
+      );
+      const finished = await engine.waitForRun(runId, waitLimitMs);
       activeRunId = null;
 
       const snapshot = loadRunSnapshot(config.resolvedDataDir, runId);

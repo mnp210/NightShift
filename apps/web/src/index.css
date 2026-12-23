@@ -1,75 +1,81 @@
 @import "tailwindcss";
 
 @theme {
-  --color-rn-surface: #0B0E14;
-  --color-rn-chrome: #10141D;
-  --color-rn-elevated: #151A25;
-  --color-rn-subtle: #1B2230;
-  --color-rn-border: #232B3B;
-  --color-rn-border-strong: #334155;
-  --color-rn-primary: #22D3EE;
-  --color-rn-success: #34D399;
-  --color-rn-warning: #FBBF24;
-  --color-rn-error: #F87171;
-  --color-rn-info: #60A5FA;
-  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --color-rn-canvas: #0C0C0E;
+  --color-rn-chrome: #111114;
+  --color-rn-panel: #16161A;
+  --color-rn-raised: #1D1D22;
+  --color-rn-rule: #27272D;
+  --color-rn-rule-strong: #3A3A44;
+  --color-rn-ink: #F4F4F1;
+  --color-rn-ink-2: #B0B0B8;
+  --color-rn-ink-3: #83838F;
+  --color-rn-accent: #E8A23B;
+  --color-rn-ok: #2FB886;
+  --color-rn-fail: #E35D56;
+  --color-rn-warn: #D9A641;
+  --color-rn-info: #5C9BE0;
+  --font-display: "Space Grotesk", "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
 @layer base {
   :root {
     color-scheme: dark;
 
-    /* Surfaces */
-    --rn-surface: #0B0E14;
-    --rn-surface-chrome: #10141D;
-    --rn-surface-elevated: #151A25;
-    --rn-surface-subtle: #1B2230;
+    /* RepoNight 3.0 — Warm Carbon & Signal Amber */
+    --rn-canvas: #0C0C0E;
+    --rn-chrome: #111114;
+    --rn-panel: #16161A;
+    --rn-raised: #1D1D22;
 
-    /* Text */
-    --rn-on-surface: #F1F5F9;
-    --rn-on-surface-chrome: #E2E8F0;
-    --rn-on-surface-muted: #94A3B8;
-    --rn-on-surface-dim: #7C8B9E;
+    --rn-rule: #27272D;
+    --rn-rule-strong: #3A3A44;
 
-    /* Borders */
-    --rn-border-hairline: #232B3B;
-    --rn-border-strong: #334155;
+    --rn-ink: #F4F4F1;
+    --rn-ink-2: #B0B0B8;
+    --rn-ink-3: #83838F;
 
-    /* Accents & Semantic Status (Zero violet/purple) */
-    --rn-primary: #22D3EE;
-    --rn-on-primary: #042F38;
-    --rn-primary-container: #0E3A47;
-    --rn-on-primary-container: #67E8F9;
+    --rn-accent: #E8A23B;
+    --rn-accent-hover: #F0B45A;
+    --rn-accent-ink: #1A1205;
+    --rn-accent-soft: #291F0F;
 
-    --rn-success: #34D399;
-    --rn-success-container: #0B2E26;
-    --rn-on-success-container: #4EDEA3;
+    --rn-ok: #2FB886;
+    --rn-ok-soft: #0D241C;
+    --rn-ok-ink: #5AD4A5;
 
-    --rn-warning: #FBBF24;
-    --rn-warning-container: #2D210B;
-    --rn-on-warning-container: #FCD34D;
+    --rn-fail: #E35D56;
+    --rn-fail-soft: #2B1413;
+    --rn-fail-ink: #F2938E;
 
-    --rn-error: #F87171;
-    --rn-error-container: #331419;
-    --rn-on-error-container: #FCA5A5;
+    --rn-warn: #D9A641;
+    --rn-warn-soft: #261E0F;
+    --rn-warn-ink: #ECC66E;
 
-    --rn-info: #60A5FA;
-    --rn-info-container: #132644;
-    --rn-on-info-container: #93C5FD;
+    --rn-info: #5C9BE0;
+    --rn-info-soft: #112033;
+    --rn-info-ink: #8EC0F3;
 
-    /* Layout */
     --rn-sidebar-width: 240px;
-    --rn-topbar-height: 56px;
+    --rn-topbar-height: 48px;
   }
 
   html,
   body {
-    background-color: var(--rn-surface);
-    color: var(--rn-on-surface);
+    margin: 0;
+    background-color: var(--rn-canvas);
+    color: var(--rn-ink);
     font-family: var(--font-sans);
     font-size: 13px;
-    line-height: 20px;
+    line-height: 1.5;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
   }
 
   code,
@@ -79,23 +85,52 @@
     font-variant-numeric: tabular-nums;
   }
 
-  /* Subtle dark scrollbars */
   ::-webkit-scrollbar {
     width: 8px;
     height: 8px;
   }
   ::-webkit-scrollbar-track {
-    background: var(--rn-surface);
+    background: var(--rn-canvas);
   }
   ::-webkit-scrollbar-thumb {
-    background: var(--rn-border-hairline);
+    background: var(--rn-rule);
     border-radius: 4px;
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: var(--rn-border-strong);
+    background: var(--rn-rule-strong);
   }
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+/* Subtle architectural dot-grid ground reserved strictly for the Operations hero band */
+.rn-hero-ground {
+  background-color: var(--rn-chrome);
+  background-image: radial-gradient(rgba(244, 244, 241, 0.055) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+
+/* Purposeful motion ONLY for live running states */
+@keyframes rn-pulse-ring {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(1.35);
+  }
+}
+
+.rn-live-dot {
+  animation: rn-pulse-ring 2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rn-live-dot {
+    animation: none;
+  }
 }
