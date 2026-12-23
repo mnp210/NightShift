@@ -153,7 +153,7 @@ async function main() {
   console.log("Has report:", Boolean(finished?.reportId));
   console.log("Checkpoints persisted:", checkpoints.length > 0);
   console.log("Activities recorded:", (runDetail?.activities.length ?? 0) > 0);
-  console.log("Real SonarQube findings discovered:", finished?.issuesDiscovered ?? 0 > 0);
+  console.log("Real SonarQube findings discovered:", (finished?.issuesDiscovered ?? 0) > 0);
   console.log("No secrets leaked to Tirion:", !tirionProviderEnv.GITHUB_TOKEN && !tirionProviderEnv.SONARQUBE_TOKEN);
 
   await sonarqube.close();

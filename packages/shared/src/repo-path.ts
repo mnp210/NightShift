@@ -208,7 +208,7 @@ export function getAuthorizedCompanionTestFiles(expectedFiles: readonly string[]
       allowed.add(`${prefix}__tests__/${base}.spec${testExt}`);
     }
   }
-  return Array.from(allowed).sort();
+  return Array.from(allowed).sort((a, b) => a.localeCompare(b));
 }
 
 export function isAuthorizedCompanionTestFile(

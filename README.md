@@ -77,6 +77,8 @@ RepoNight (repository root)
 
 ### SonarQube Cloud usage
 
+- Project dashboard: https://sonarcloud.io/project/overview?id=mnp210_NightShift (organization `mnp210`, project key `mnp210_NightShift`).
+
 - `SonarQubeService` (`packages/integrations/src/sonarqube-service.ts`) uses the Omega `McpHttpClient` against the hosted SonarQube Cloud MCP endpoint with a strict read-only tool allowlist.
 - The Quality Agent reads the configured SonarQube quality gate (main-branch gate on SonarQube Cloud Free, with branch scope recorded in the report); failed or unverified gates block publication.
 - Link a project key to a connected repository in the dashboard or with `--sonar-key` in the CLI.

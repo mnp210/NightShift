@@ -1,5 +1,14 @@
 import { isLocalOllamaUrl } from "@reponight/shared";
 
+/** Trims trailing "/" characters without backtracking regexes. */
+function trimTrailingSlashes(value: string): string {
+  let end = value.length;
+  while (end > 0 && value.charCodeAt(end - 1) === 47) {
+    end -= 1;
+  }
+  return value.slice(0, end);
+}
+
 export interface OllamaProbeStatus {
   name: "ollama";
   available: boolean;
@@ -29,7 +38,7 @@ export async function probeOllama(
     };
   }
 
-  const base = baseUrl.replace(/\/+$/, "");
+  const base = trimTrailingSlashes(baseUrl);
   try {
     const response = await fetchFn(`${base}/api/tags`, {
       signal: AbortSignal.timeout(5000)

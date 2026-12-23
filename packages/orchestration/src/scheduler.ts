@@ -202,7 +202,11 @@ export class ScheduleService {
     this.shuttingDown = false;
 
     // Recover missed schedules per policy (only if process was down).
-    this.recoverMissedSchedules();
+    void this.recoverMissedSchedules().catch((error: unknown) => {
+      process.stderr.write(
+        `[scheduler] missed-schedule recovery failed: ${error instanceof Error ? error.message : String(error)}\n`
+      );
+    });
 
     this.timer = setInterval(() => {
       if (this.shuttingDown) {

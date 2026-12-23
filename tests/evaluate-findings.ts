@@ -31,7 +31,13 @@ async function main() {
   };
   const issues = data.issues ?? [];
 
-  console.log(`Total findings: ${data.total}\n`);
+  const totalFindings =
+    typeof data.total === "number" && Number.isSafeInteger(data.total) && data.total >= 0
+      ? data.total
+      : null;
+  console.log(
+    totalFindings !== null ? `Total findings: ${totalFindings}\n` : "Total findings: (invalid)\n"
+  );
 
   // Required checks - simulating what the engine would detect in a workspace
   // that has the NightShift repo cloned (it has a package.json with test script)
